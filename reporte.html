@@ -55,8 +55,6 @@ td.gd{color:#e8c066;font-weight:800}
   <table><thead><tr><th>RP</th><th>Registrados</th><th>Entraron</th><th>%</th></tr></thead><tbody id="rows"></tbody></table>
   <table style="margin-top:14px"><thead><tr><th>Cómo llegaron</th><th>Registrados</th><th>Entraron</th><th>%</th></tr></thead><tbody id="tipos"></tbody></table>
   <div id="extra" class="note" style="margin-top:12px"></div>
-  <div class="sec">Golden Ticket</div>
-  <table><thead><tr><th>Titular</th><th>Vence</th><th>Esa noche</th><th>Visitas</th></tr></thead><tbody id="gt"></tbody></table>
   <div class="sec">Corregir después del corte</div>
   <input id="fq" type="search" placeholder="Buscar a alguien registrado que no pasó por el escáner" autocomplete="off">
   <div id="pend"></div>
@@ -72,7 +70,7 @@ const night=()=>{const d=new Date();if(d.getHours()<7)d.setDate(d.getDate()-1);c
 $("dia").value=night();
 let KEY="";try{KEY=localStorage.getItem("ph_key_dueno")||""}catch(e){}
 if(demo)$("demo").style.display="block";
-else if(!KEY)$("keybar").style.display="flex";
+else if(!KEY)location.href="panel.html";
 $("keybtn").onclick=()=>{KEY=$("key").value.trim();try{localStorage.setItem("ph_key_dueno",KEY)}catch(e){}$("keybar").style.display="none";load()};
 const pct=(a,b)=>b?Math.round(a/b*100)+"%":"–";
 let last=null;
@@ -101,12 +99,7 @@ function render(r){
   r.tipos.forEach(x=>{const tr=document.createElement("tr");
     [(TL[x.tipo]||x.tipo),x.reg,x.ent,pct(x.ent,x.reg)].forEach((v,i)=>{const td=document.createElement("td");td.textContent=v;if(i===2)td.className="ent";tr.appendChild(td)});tt.appendChild(tr)});
   if(!r.rps.length){$("msg").textContent="Sin registros esa noche."}
-  const gh=(r.golden||[]).reduce((a,g)=>a+g.hoy,0);
-  $("extra").textContent="Golden Ticket esa noche: "+gh+(gh===1?" visita":" visitas")+" · Marcados a mano por ti: "+(r.manual||0)+(r.manual>2?" (si se repite noche tras noche, revisa quién estaba en la puerta)":"");
-  const g=$("gt");g.textContent="";
-  (r.golden||[]).forEach(x=>{const tr=document.createElement("tr");
-    [x.nombre,x.vence.split("-").reverse().join("/"),x.hoy,x.visitas].forEach((v,i)=>{const td=document.createElement("td");td.textContent=v;if(i===2)td.className="gd";tr.appendChild(td)});g.appendChild(tr)});
-  if(!(r.golden||[]).length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=4;td.style.textAlign="left";td.style.color="var(--mu)";td.textContent="Aún no hay Golden Ticket emitido.";tr.appendChild(td);g.appendChild(tr)}
+  $("extra").textContent="Marcados a mano en el corte: "+(r.manual||0)+(r.manual>2?" (si se repite noche tras noche, revisa quién estaba en la puerta)":"");
   drawPend();
 }
 const norm=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
@@ -139,7 +132,7 @@ async function load(){
     let r;
     if(demo)r=demoReport($("dia").value);
     else r=await (await fetch(CONFIG.endpoint+"?action=report&noche="+encodeURIComponent($("dia").value)+"&key="+encodeURIComponent(KEY))).json();
-    if(!r.ok){$("msg").textContent=r.msg||"No se pudo cargar";if(r.msg==="Clave incorrecta"||r.msg==="Sin permiso"){try{localStorage.removeItem("ph_key_dueno")}catch(e){}KEY="";$("keybar").style.display="flex"}return}
+    if(!r.ok){$("msg").textContent=r.msg||"No se pudo cargar";if(r.msg==="Clave incorrecta"){try{localStorage.removeItem("ph_key_dueno")}catch(e){}KEY="";$("keybar").style.display="flex"}return}
     render(r);
   }catch(e){$("msg").textContent="Sin conexión. Intenta de nuevo."}
 }

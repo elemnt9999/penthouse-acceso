@@ -2396,7 +2396,7 @@ const KK="ph_key_puerta";
 let KEY="";try{KEY=localStorage.getItem(KK)||""}catch(e){}
 const demo=!CONFIG.endpoint;
 if(demo)$("demo").style.display="block";
-if(!KEY&&!demo)$("setup").classList.add("on");
+if(!KEY&&!demo)location.href="panel.html";
 $("keyf").onsubmit=e=>{e.preventDefault();KEY=$("key").value.trim();if(!KEY)return;try{localStorage.setItem(KK,KEY)}catch(x){}$("setup").classList.remove("on")};
 const api=(action,extra)=>fetch(CONFIG.endpoint+"?action="+action+(extra||"")+"&key="+encodeURIComponent(KEY)).then(r=>r.json());
 
@@ -2452,7 +2452,7 @@ async function validate(code){
       paint("no","Golden Ticket no válido ✕",r.nombre||"","Avisa al gerente");
     }else if(r.msg==="No existe"){
       paint("no","No registrado ✕","Sin registro","Que se registre con el QR del estand o toca “QR para registrarse”");
-    }else if(r.msg==="Clave incorrecta"||r.msg==="Sin permiso"){
+    }else if(r.msg==="Clave incorrecta"){
       try{localStorage.removeItem(KK)}catch(e){}KEY="";$("setup").classList.add("on");paint("warn","Clave","Clave incorrecta","");
     }else paint("no","No válido ✕",r.msg||"Pase no válido","");
   }catch(e){paint("warn","Sin conexión","Intenta de nuevo","Revisa el internet")}
@@ -2481,7 +2481,7 @@ async function openLista(){
   try{
     if(demo)LISTA=(store.get("ph_registros")||[]).filter(x=>x.noche===night()).map(x=>({nombre:x.nombre,estado:x.estado,tipo:x.tipo}));
     else{const r=await api("lista");
-      if(!r.ok){$("lc").textContent=r.msg||"No se pudo cargar";if(r.msg==="Clave incorrecta"||r.msg==="Sin permiso"){try{localStorage.removeItem(KK)}catch(e){}KEY="";$("lista").classList.remove("on");$("setup").classList.add("on")}return}
+      if(!r.ok){$("lc").textContent=r.msg||"No se pudo cargar";if(r.msg==="Clave incorrecta"){try{localStorage.removeItem(KK)}catch(e){}KEY="";$("lista").classList.remove("on");$("setup").classList.add("on")}return}
       LISTA=r.lista}
     drawLista();
   }catch(e){$("lc").textContent="Sin conexión. Intenta de nuevo."}

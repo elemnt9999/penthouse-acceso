@@ -48,10 +48,10 @@ button[disabled]{opacity:.4}
   <div id="cnt"></div>
   <div id="stage"><small>Golden Ticket</small><div id="who">—</div><div id="det"></div></div>
   <div id="msg"></div>
-  <div id="gold"><h3>Pase dorado del ganador</h3><p id="gtxt"></p><input type="text" id="glink" readonly><div class="bar" style="margin:0"><button class="g" id="gcopy" type="button">Copiar link</button><button id="gwa" type="button">Enviar por WhatsApp</button></div></div>
+  <div id="gold"><h3>Ganador registrado</h3><p id="gtxt"></p><div class="bar" style="margin:0"><button class="g" id="gwa" type="button">Avisarle por WhatsApp</button></div></div>
   <div class="bar"><input type="text" id="nota" placeholder="Nota del sorteo (opcional)" maxlength="100" style="min-width:230px"><button id="draw" disabled>Sortear</button></div>
   <div class="hist" id="hist" style="display:none"><h3>Ganadores de esta sesión</h3><div id="hl"></div></div>
-  <p class="note">Participan solo las personas que se registraron y fueron escaneadas en la puerta dentro del rango de fechas. Cada persona cuenta una vez. Cada ganador queda anotado en la pestaña “Rifa” y se le emite su Golden Ticket (pestaña “Golden”), válido un año. Usa este sorteo solo con las bases publicadas y con el permiso que corresponda.</p>
+  <p class="note">Participan solo las personas que se registraron y fueron escaneadas en la puerta dentro del rango de fechas. Cada persona cuenta una vez. El ganador queda anotado con quién hizo el sorteo y cuándo. El acceso del Golden Ticket lo maneja el club fuera del sistema. Usa este sorteo solo con las bases publicadas.</p>
 </div>
 <script>
 (function(){
@@ -64,7 +64,7 @@ const ymd=d=>d.getFullYear()+"-"+p2(d.getMonth()+1)+"-"+p2(d.getDate());
 const now=new Date(),ago=new Date(Date.now()-30*864e5);
 $("d1").value=ymd(ago);$("d2").value=ymd(now);
 let KEY="";try{KEY=localStorage.getItem("ph_key_dueno")||""}catch(e){}
-if(demo)$("demo").style.display="block";else if(!KEY)$("keybar").style.display="flex";
+if(demo)$("demo").style.display="block";else if(!KEY)location.href="panel.html";
 $("keybtn").onclick=()=>{KEY=$("key").value.trim();try{localStorage.setItem("ph_key_dueno",KEY)}catch(e){}$("keybar").style.display="none";load()};
 let pool=[],busy=false;
 const rnd=n=>{const a=new Uint32Array(1),lim=Math.floor(4294967296/n)*n;let x;do{crypto.getRandomValues(a);x=a[0]}while(x>=lim);return x%n};
@@ -77,7 +77,7 @@ async function load(){
       lista=all.filter(x=>x.estado==="entró"&&x.noche>=$("d1").value&&x.noche<=$("d2").value).map(x=>({codigo:x.codigo,nombre:x.nombre,wa:x.wa,rp:x.rrpp,noche:x.noche}));
     }else{
       const r=await (await fetch(CONFIG.endpoint+"?action=participantes&desde="+$("d1").value+"&hasta="+$("d2").value+"&key="+encodeURIComponent(KEY))).json();
-      if(!r.ok){$("msg").textContent=r.msg||"No se pudo cargar";if(r.msg==="Clave incorrecta"||r.msg==="Sin permiso"){try{localStorage.removeItem("ph_key_dueno")}catch(e){}KEY="";$("keybar").style.display="flex"}return}
+      if(!r.ok){$("msg").textContent=r.msg||"No se pudo cargar";if(r.msg==="Clave incorrecta"){try{localStorage.removeItem("ph_key_dueno")}catch(e){}KEY="";$("keybar").style.display="flex"}return}
       lista=r.lista;
     }
     const seen={};pool=[];
@@ -87,14 +87,12 @@ async function load(){
     $("draw").disabled=!pool.length;
   }catch(e){$("msg").textContent="Sin conexión. Intenta de nuevo."}
 }
-function showGold(g){
-  const url=new URL("oro.html?c="+encodeURIComponent(g.codigo)+"&n="+encodeURIComponent(g.nombre)+"&v="+g.vence,location.href).href;
-  $("gtxt").textContent="Golden Ticket emitido para "+g.nombre+", válido hasta "+g.vence.split("-").reverse().join("/")+". Mándale este link: es su pase personal con QR.";
-  $("glink").value=url;$("gold").style.display="block";
-  const wa=String(g.wa||"").replace(/\D/g,"").slice(-10);
-  const msg="¡Felicidades "+g.nombre+"! Ganaste el Golden Ticket de Penthouse: un año de acceso. Este es tu pase personal, guárdalo y muéstralo en la puerta: "+url;
+function showGold(w){
+  $("gtxt").textContent=w.nombre+" ganó el Golden Ticket. El club le da su acceso fuera del sistema; aquí solo queda anotado quién ganó y cuándo.";
+  $("gold").style.display="block";
+  const wa=String(w.wa||"").replace(/\D/g,"").slice(-10);
+  const msg="¡Felicidades "+w.nombre+"! Ganaste el Golden Ticket de Penthouse: un año de barra libre. Escríbenos para coordinar tu acceso.";
   $("gwa").onclick=()=>window.open("https://wa.me/52"+wa+"?text="+encodeURIComponent(msg),"_blank","noopener");
-  $("gcopy").onclick=async()=>{try{await navigator.clipboard.writeText(url);$("gcopy").textContent="Copiado"}catch(e){$("glink").select()}setTimeout(()=>{$("gcopy").textContent="Copiar link"},1500)};
 }
 $("load").onclick=load;
 $("draw").onclick=async()=>{
@@ -107,19 +105,12 @@ $("draw").onclick=async()=>{
     if(Date.now()-t0>3800){clearInterval(iv);res()}},90)});
   $("who").textContent=win.nombre;$("who").className="win";
   $("det").textContent="WhatsApp ···"+String(win.wa).slice(-4)+(win.rp?" · RP "+win.rp:"")+" · asistió "+win.noche;
-  let ok=true,g=null;
-  if(demo){
-    const al="ABCDEFGHJKLMNPQRSTUVWXYZ23456789",b=new Uint8Array(5);crypto.getRandomValues(b);
-    const v=new Date(Date.now()+365*864e5);
-    g={codigo:"G"+Array.from(b,x=>al[x%al.length]).join(""),nombre:win.nombre,wa:String(win.wa),vence:ymd(v)};
-    let all=[];try{all=JSON.parse(localStorage.getItem("ph_golden"))||[]}catch(e){}
-    all.push({codigo:g.codigo,nombre:g.nombre,wa:g.wa,vence:g.vence,estado:"activo"});
-    try{localStorage.setItem("ph_golden",JSON.stringify(all))}catch(e){}
-  }else{
-    try{const r=await (await fetch(CONFIG.endpoint+"?action=ganador&code="+encodeURIComponent(win.codigo)+"&nota="+encodeURIComponent($("nota").value)+"&key="+encodeURIComponent(KEY))).json();ok=r.ok&&r.golden;g=r.golden}catch(e){ok=false}
+  let ok=true;
+  if(!demo){
+    try{const x=await (await fetch(CONFIG.endpoint+"?action=ganador&code="+encodeURIComponent(win.codigo)+"&nota="+encodeURIComponent($("nota").value)+"&key="+encodeURIComponent(KEY))).json();ok=!!x.ok}catch(e){ok=false}
   }
-  if(!ok)$("msg").textContent="Ojo: no se pudo emitir el Golden Ticket en la hoja. Anótalo a mano y vuelve a intentarlo.";
-  else showGold(g);
+  if(!ok)$("msg").textContent="Ojo: no se pudo anotar al ganador. Anótalo a mano y vuelve a intentarlo.";
+  else showGold(win);
   $("hist").style.display="block";
   const d=document.createElement("div");d.textContent=new Date().toLocaleString("es-MX")+" · "+win.nombre+" · ···"+String(win.wa).slice(-4);$("hl").prepend(d);
   busy=false;$("draw").disabled=false;
