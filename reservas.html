@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="es"><head>
+<title>Penthouse · Reservas</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--red:#CA0215;--bg:#070707;--card:#141414;--line:#2a2a2a;--mu:#9b9b9b;--ok:#5ee08e;--gold:#e8c066}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:#fff;font-family:Montserrat,system-ui,sans-serif}
+.wrap{max-width:720px;margin:0 auto;padding:22px 18px 60px}
+h1{font-size:13px;letter-spacing:.2em;text-transform:uppercase;color:var(--red);margin:0 0 4px}
+h2{font-size:28px;margin:0 0 16px}
+h3{margin:18px 0 8px;font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--mu)}
+.back{display:inline-block;color:#fff;text-decoration:none;border:1.5px solid var(--line);border-radius:999px;padding:7px 14px;font:700 12px Montserrat,system-ui,sans-serif;letter-spacing:.06em;margin-bottom:14px;background:none;cursor:pointer}
+input,select,textarea{width:100%;background:var(--card);border:1.5px solid var(--line);border-radius:10px;padding:12px;color:#fff;font:600 15px Montserrat,sans-serif;margin-bottom:10px;color-scheme:dark}
+button{border:0;border-radius:10px;padding:12px 16px;background:var(--red);color:#fff;font:800 12.5px Montserrat,sans-serif;letter-spacing:.08em;text-transform:uppercase;cursor:pointer}
+button.g{background:transparent;border:1.5px solid var(--line)}
+.tabs{display:flex;gap:8px;margin-bottom:14px}.tabs button{flex:1}
+.tabs button.on{background:var(--red);border-color:var(--red)}
+.it{display:flex;justify-content:space-between;gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:7px;font-weight:700;cursor:pointer}
+.it small{display:block;color:var(--mu);font-weight:600;font-size:12px;margin-top:2px}
+.tag{flex:none;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;border-radius:999px;padding:5px 10px;background:#2b2b2b;color:#ccc}
+.tag.in{background:#12452a;color:#7ff0ae}.tag.vip{background:#4a3a0c;color:var(--gold)}.tag.no{background:#4a1118;color:#ff9aa5}
+.mod{position:fixed;inset:0;background:rgba(0,0,0,.85);display:none;align-items:flex-start;justify-content:center;padding:16px;overflow:auto;z-index:5}.mod.on{display:flex}
+.box{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;width:100%;max-width:520px;margin:auto}
+.box h2{font-size:22px;margin:0 0 4px}
+.kv{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+.kv div{background:#0d0d0d;border:1px solid var(--line);border-radius:10px;padding:10px;font-size:12px;color:var(--mu);font-weight:700}
+.kv b{display:block;color:#fff;font-size:16px;margin-top:2px;word-break:break-all}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1}
+#msg{color:#ffb3ba;font-weight:600;font-size:14px;margin:8px 0}
+.note{color:var(--mu);font-size:12.5px;line-height:1.5}
+a.lnk{color:#fff}
+</style>
+<script src="config.js"></script>
+<script src="ph-supabase.js"></script>
+</head>
+<body><div class="wrap">
+<a class="back" href="panel.html">← Panel</a>
+<h1>Penthouse</h1><h2>Reservas</h2>
+<div class="row" style="margin-bottom:10px"><input type="date" id="dia"><button class="g" id="nueva" style="flex:none">+ Nueva reserva</button></div>
+<div id="msg"></div><div id="list"></div>
+<p class="note">Cada reserva genera un ticket (código) que queda ligado a la ficha del cliente. Aquí se crean y se marcan; en la puerta la hostess las ve y marca quién llegó.</p>
+</div>
+<div class="mod" id="mod"><form class="box" id="f">
+  <h2>Nueva reserva</h2>
+  <input id="titular" placeholder="Nombre del titular" required maxlength="80">
+  <input id="tel" type="tel" placeholder="Teléfono / WhatsApp del titular" maxlength="20">
+  <div class="row"><input id="pers" type="number" min="1" max="40" placeholder="Personas" required><input id="mesa" type="number" min="1" max="99" placeholder="Mesa"></div>
+  <div class="row"><input id="hora" type="time"><input id="rp" placeholder="RP (usuario)" maxlength="30"></div>
+  <input id="consumo" placeholder="Consumo incluido (ej. 2 botellas)" maxlength="120">
+  <textarea id="nota" rows="2" placeholder="Nota" maxlength="300"></textarea>
+  <div id="fm" class="note"></div>
+  <div class="row"><button type="button" class="g" id="cx">Cancelar</button><button>Guardar</button></div>
+</form></div>
+<script>
+(function(){"use strict";
+const $=id=>document.getElementById(id);
+const EP=(window.PH_CONFIG&&PH_CONFIG.url)?PH_CONFIG.url+"/ph":"";
+let KEY="";try{KEY=localStorage.getItem("ph_key_dueno")||localStorage.getItem("ph_token")||""}catch(e){}
+if(!KEY||!EP)location.href="panel.html";
+const api=(a,code,o,datos)=>fetch(EP+"?action="+a+"&key="+encodeURIComponent(KEY)+(code?"&code="+encodeURIComponent(code):"")+Object.keys(o||{}).map(k=>"&"+k+"="+encodeURIComponent(o[k])).join("")+(datos?"&datos="+encodeURIComponent(JSON.stringify(datos)):"")).then(r=>r.json());
+const el=(t,txt,c)=>{const e=document.createElement(t);if(txt!=null)e.textContent=txt;if(c)e.className=c;return e};
+const fecha=s=>{const m=/^(\d{4})-(\d\d)-(\d\d)/.exec(s||"");return m?m[3]+"/"+m[2]+"/"+m[1]:""};
+const night=()=>{const d=new Date();if(d.getHours()<7)d.setDate(d.getDate()-1);const p=n=>String(n).padStart(2,"0");return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate())};
+const FROM=new URLSearchParams(location.search).get("from");
+const backHref=FROM==="puerta"?"puerta.html":"panel.html";
+const waLink=t=>"https://wa.me/"+(String(t).replace(/\D/g,"").length===10?"52":"")+String(t).replace(/\D/g,"");
+
+$("dia").value=night();
+const ST={reservada:"Espera",llego:"Llegó",no_llego:"No llegó"};
+async function load(){
+  $("msg").textContent="Cargando…";const box=$("list");box.textContent="";
+  try{
+    const r=await api("reservas",null,{noche:$("dia").value});
+    if(!r.ok){$("msg").textContent=r.msg||"No se pudo cargar";return}
+    $("msg").textContent=r.lista.length?r.lista.length+" reservas":"Sin reservas para esta noche.";
+    r.lista.forEach(x=>{
+      const d=el("div",null,"it");d.style.cursor="default";d.style.alignItems="flex-start";
+      const l=el("div",(x.mesa?"Mesa "+x.mesa+" · ":"")+x.titular);
+      l.appendChild(el("small",x.personas+" personas"+(x.hora?" · "+x.hora:"")+(x.rp?" · RP "+x.rp:"")+(x.consumo?" · "+x.consumo:"")+" · ticket "+x.ticket));
+      if(x.nota)l.appendChild(el("small",x.nota));
+      if(x.telefono){const a=el("a","📞 "+x.telefono,"lnk");a.href="tel:"+x.telefono.replace(/\s/g,"");a.style.fontSize="13px";l.appendChild(a)}
+      if(x.ck){const a=el("a","Ver ficha del cliente","lnk");a.href="clientes.html?c="+x.ck;a.style.cssText="display:block;font-size:12px;color:var(--mu);margin-top:4px";l.appendChild(a)}
+      d.appendChild(l);
+      const s=el("select");s.style.cssText="width:auto;margin:0;padding:8px";
+      [["reservada","Espera"],["llego","Llegó"],["no_llego","No llegó"],["cancelada","Cancelar reserva"]].forEach(o=>{const op=el("option",o[1]);op.value=o[0];s.appendChild(op)});
+      s.value=x.estado;
+      s.onchange=async()=>{if(s.value==="cancelada"&&!confirm("¿Cancelar esta reserva?")){s.value=x.estado;return}const q=await api("reserva_estado",null,null,{id:x.id,estado:s.value});if(!q.ok)$("msg").textContent=q.msg||"Error";load()};
+      d.appendChild(s);box.appendChild(d);
+    });
+  }catch(e){$("msg").textContent="Sin conexión. Intenta de nuevo."}
+}
+$("dia").onchange=load;
+$("nueva").onclick=()=>{$("fm").textContent="";$("mod").classList.add("on")};
+$("cx").onclick=()=>$("mod").classList.remove("on");
+$("f").onsubmit=async e=>{e.preventDefault();
+  const r=await api("reserva_crear",null,null,{noche:$("dia").value,titular:$("titular").value,telefono:$("tel").value,personas:+$("pers").value,mesa:$("mesa").value,hora:$("hora").value,rp:$("rp").value,consumo:$("consumo").value,nota:$("nota").value});
+  if(!r.ok){$("fm").textContent=r.msg||"No se pudo guardar";return}
+  $("f").reset();$("mod").classList.remove("on");load();
+};
+load();
+})();
+</script></body></html>

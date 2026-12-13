@@ -2440,9 +2440,11 @@ function home(){
   show("vHome");
   $("hRol").textContent=ROLES[me.rol];$("hNom").textContent=me.nombre;
   const t=$("hTiles");t.textContent="";$("vRp").classList.add("hid");
-  if(me.rol==="hostess"||me.rol==="gerente"||me.rol==="admin")t.appendChild(tile("puerta.html","Puerta","Escanear pases y ver la lista de hoy"));
+  if(me.rol==="hostess"||me.rol==="gerente"||me.rol==="admin")t.appendChild(tile("puerta.html","Puerta","Escanear pases, reservas y croquis de hoy"));
   if(me.rol==="gerente"||me.rol==="admin"){
     t.appendChild(tile("reporte.html","Reporte de la noche","Por RP, por origen y correcciones después del corte"));
+    t.appendChild(tile("reservas.html","Reservas","Crear reservas con ticket y marcar quién llegó"));
+    t.appendChild(tile("clientes.html","Clientes y RPs","Ficha de cada cliente y de cada RP, con su historial"));
     t.appendChild(tile("rifa.html","Sorteo Golden Ticket","Elegir al ganador entre quienes entraron"));
   }
   if(me.rol==="admin"){

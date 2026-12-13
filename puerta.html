@@ -13,11 +13,11 @@ body{display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(s
 header{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px 14px;white-space:nowrap;border-bottom:1px solid var(--line);font-weight:800;letter-spacing:.16em;text-transform:uppercase;font-size:13px}
 header b{color:var(--red)}
 #cnt{font-size:15px;letter-spacing:.04em}
-main{flex:1;display:grid;grid-template-rows:minmax(220px,1fr) auto auto;gap:14px;padding:14px;max-width:760px;width:100%;margin:0 auto}
+main{flex:1;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(220px,1fr) auto auto;gap:14px;padding:14px;max-width:760px;width:100%;margin:0 auto}
 #cam{position:relative;border-radius:18px;overflow:hidden;background:#000;border:1px solid var(--line)}
 video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .frame{position:absolute;inset:18%;border:3px solid #ffffffaa;border-radius:18px;box-shadow:0 0 0 999px #0006;pointer-events:none}
-#nocam{position:absolute;inset:0;display:none;align-items:center;justify-content:center;text-align:center;padding:20px;color:#bbb;font-weight:600}
+#nocam{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:20px;color:#bbb;font-weight:600}
 #res{border-radius:18px;padding:18px 20px;text-align:center;background:var(--card);border:1px solid var(--line);min-height:150px;display:flex;flex-direction:column;justify-content:center;gap:6px;transition:background .15s}
 #res.ok{background:var(--ok);border-color:var(--ok)}
 #res.no{background:var(--no);border-color:var(--no)}
@@ -32,7 +32,7 @@ input{flex:1;min-width:0;background:var(--card);border:1.5px solid var(--line);b
 #code{letter-spacing:.14em;text-transform:uppercase}
 button{border:0;border-radius:12px;padding:0 22px;min-height:52px;background:var(--red);color:#fff;font:800 15px Montserrat,sans-serif;letter-spacing:.08em;text-transform:uppercase}
 button.g{background:transparent;border:1.5px solid var(--line)}
-.ov{position:fixed;inset:0;background:#000e;display:none;align-items:center;justify-content:center;padding:16px;overflow:auto}
+.ov{z-index:10;position:fixed;inset:0;background:#000e;display:none;align-items:center;justify-content:center;padding:16px;overflow:auto}
 .ov.on{display:flex}
 .box{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px;max-width:440px;width:100%;display:grid;gap:12px;margin:auto}
 .box h2{margin:0;font-size:20px}
@@ -61,12 +61,13 @@ button.g{background:transparent;border:1.5px solid var(--line)}
 <body>
 <header><span><a href="panel.html" class="back">← Panel</a> Penthouse <b>· Puerta</b></span><span id="cnt">0 entradas</span></header>
 <main>
-  <div id="cam"><video id="v" playsinline muted></video><div class="frame"></div><div id="nocam">No se pudo abrir la cámara.<br>Escribe el código del pase abajo.</div></div>
+  <div id="cam"><video id="v" playsinline muted></video><div class="frame"></div><div id="nocam">Cámara apagada</div><button id="camtog" type="button" class="g" style="position:absolute;left:50%;bottom:12px;transform:translateX(-50%);background:#000a;z-index:1;white-space:nowrap;min-height:44px">Encender cámara</button></div>
   <div id="res"><div id="st">Listo</div><div id="nm">Escanea un pase</div><div id="sub"></div><div id="act"></div></div>
   <div>
     <form id="man" class="row"><input id="code" placeholder="Código del pase" maxlength="8" autocomplete="off" autocapitalize="characters"><button>Validar</button></form>
     <div class="row" style="margin-top:10px"><button class="g" id="open-list" type="button" style="flex:1">Lista de hoy</button><button class="g" id="open-qr" type="button" style="flex:1">QR para registrarse</button></div>
     <div class="row" style="margin-top:10px"><button class="g" id="open-rs" type="button" style="flex:1">Reservas</button><button class="g" id="open-cr" type="button" style="flex:1">Croquis de mesas</button></div>
+    <div class="row" id="gerrow" style="margin-top:10px;display:none"><a href="clientes.html?from=puerta" style="flex:1;text-decoration:none"><button class="g" type="button" style="width:100%">Clientes</button></a><a href="reservas.html" style="flex:1;text-decoration:none"><button class="g" type="button" style="width:100%">Crear reservas</button></a></div>
     <div class="demo" id="demo" style="display:none">Modo demo: sin conexión a la hoja</div>
   </div>
 </main>
@@ -97,7 +98,7 @@ button.g{background:transparent;border:1.5px solid var(--line)}
 <div class="ov" id="resov"><div class="box">
   <h2>Reservas de hoy</h2>
   <div class="simtag">Simulación · datos de ejemplo</div>
-  <p>Solo lectura. Para dudas o si el cliente no llega: llama al número del titular de la reserva.</p>
+  <p>Marca quién llegó. Para dudas o si el cliente no llega, llama al número del titular de la reserva.</p>
   <input id="rq" type="text" placeholder="Buscar por nombre o número de mesa" autocomplete="off">
   <div id="rc" style="font-size:12.5px;color:var(--mu);font-weight:700"></div>
   <div id="rl" style="max-height:46vh;overflow:auto;display:grid;gap:6px"></div>
@@ -2427,6 +2428,7 @@ let KEY="";try{KEY=localStorage.getItem(KK)||""}catch(e){}
 const demo=!CONFIG.endpoint;
 if(demo)$("demo").style.display="block";
 if(!KEY&&!demo)location.href="panel.html";
+if(!demo)fetch(CONFIG.endpoint+"?action=ping&key="+encodeURIComponent(KEY)).then(r=>r.json()).then(r=>{if(r.ok&&(r.rol==="admin"||r.rol==="gerente"))$("gerrow").style.display="flex"}).catch(()=>{});
 $("keyf").onsubmit=e=>{e.preventDefault();KEY=$("key").value.trim();if(!KEY)return;try{localStorage.setItem(KK,KEY)}catch(x){}$("setup").classList.remove("on")};
 const api=(action,extra)=>fetch(CONFIG.endpoint+"?action="+action+(extra||"")+"&key="+encodeURIComponent(KEY)).then(r=>r.json());
 
@@ -2502,6 +2504,7 @@ function drawLista(){
   hit.slice(0,40).forEach(x=>{
     const d=document.createElement("div");d.className="it";
     const l=document.createElement("div");l.textContent=x.nombre;const s=document.createElement("small");s.textContent=TL[x.tipo]||"Pre-registro";l.appendChild(s);
+    if(x.ck){d.style.cursor="pointer";d.onclick=()=>{location.href="clientes.html?from=puerta&c="+x.ck}}
     const t=document.createElement("span");const en=x.estado==="entró";t.className="tag"+(en?" in":"");t.textContent=en?"Ya entró":"Registrado";
     d.appendChild(l);d.appendChild(t);ll.appendChild(d);
   });
@@ -2536,23 +2539,39 @@ $("open-qr").onclick=()=>{
 $("qr-x").onclick=()=>$("qrov").classList.remove("on");
 
 
-/* ---- Croquis de mesas (SIMULACIÓN: datos de ejemplo, solo lectura) ---- */
-const CR_RES={3:["Fernanda Ruiz","Mariana",6,"r","55 5501 0003","Cumpleaños, llega 11:30 pm"],5:["Andrea López","Diego",4,"l","55 5501 0005",""],6:["Carlos Méndez","Mariana",8,"l","55 5501 0006","Botella de cortesía"],8:["Sofía Herrera","Diego",5,"r","55 5501 0008","Llega tarde"],11:["Luis Ortega","Mariana",4,"l","55 5501 0011",""],12:["Valeria Cruz","Directo",6,"r","55 5501 0012","Pidió mesa cerca de la pista"],14:["Jorge Salas","Diego",10,"l","55 5501 0014","Grupo grande, 2 botellas"],17:["Paola Vega","Mariana",4,"r","55 5501 0017",""],19:["Ricardo Peña","Directo",6,"r","55 5501 0019","Cliente frecuente"],22:["Daniela Torres","Diego",5,"l","55 5501 0022",""]};
-let crDone=false;
+/* ---- Reservas y croquis: datos reales; si no hay ninguna, se muestran de ejemplo ---- */
+const CR_SIM=[[3,"Fernanda Ruiz","Mariana",6,"r","55 5501 0003","Cumpleaños"],[5,"Andrea López","Diego",4,"l","55 5501 0005",""],[6,"Carlos Méndez","Mariana",8,"l","55 5501 0006","Botella de cortesía"],[8,"Sofía Herrera","Diego",5,"r","55 5501 0008","Llega tarde"],[11,"Luis Ortega","Mariana",4,"l","55 5501 0011",""],[12,"Valeria Cruz","Directo",6,"r","55 5501 0012",""],[14,"Jorge Salas","Diego",10,"l","55 5501 0014","2 botellas"],[17,"Paola Vega","Mariana",4,"r","55 5501 0017",""],[19,"Ricardo Peña","Directo",6,"r","55 5501 0019","Cliente frecuente"],[22,"Daniela Torres","Diego",5,"l","55 5501 0022",""]];
+let RES=[],SIM=false;
+async function loadRes(){
+  let real=[];
+  if(!demo){try{const r=await api("reservas");if(r.ok)real=r.lista}catch(e){}}
+  if(real.length){SIM=false;RES=real.map(x=>({id:x.id,mesa:x.mesa,titular:x.titular,tel:x.telefono,pers:x.personas,rp:x.rp,hora:x.hora,consumo:x.consumo,nota:x.nota,e:x.estado==="llego"?"l":x.estado==="no_llego"?"n":"r",ck:x.ck}))}
+  else{SIM=true;RES=CR_SIM.map(x=>({id:0,mesa:x[0],titular:x[1],tel:x[5],pers:x[3],rp:x[2],hora:"",consumo:"",nota:x[6],e:x[4]}))}
+  document.querySelectorAll(".simtag").forEach(t=>t.style.display=SIM?"block":"none");
+}
+async function setEst(x,est){
+  if(SIM)return;
+  try{const r=await api("reserva_estado","&datos="+encodeURIComponent(JSON.stringify({id:x.id,estado:est})));if(!r.ok)alert(r.msg||"No se pudo")}catch(e){}
+  await loadRes();drawRes();if(crDone)drawCroquis();
+}
 function drawRes(){
   const q=norm($("rq").value.trim()),box=$("rl");box.textContent="";
-  const rows=Object.keys(CR_RES).map(Number).sort((a,b)=>a-b).map(k=>({m:k,n:CR_RES[k][0],rp:CR_RES[k][1],p:CR_RES[k][2],e:CR_RES[k][3],t:CR_RES[k][4],o:CR_RES[k][5]})).filter(x=>!q||norm(x.n).includes(q)||String(x.m)===q);
+  const rows=RES.filter(x=>!q||norm(x.titular).includes(q)||String(x.mesa)===q);
   $("rc").textContent=rows.length+" reservas · "+rows.filter(x=>x.e==="l").length+" ya llegaron";
   rows.forEach(x=>{
     const d=document.createElement("div");d.className="it";d.style.alignItems="flex-start";
-    const l=document.createElement("div");l.textContent="Mesa "+x.m+" · "+x.n;
-    const s=document.createElement("small");s.textContent=x.p+" personas · RP "+x.rp+(x.o?" · "+x.o:"");l.appendChild(s);
-    const a=document.createElement("a");a.href="tel:"+x.t.replace(/\s/g,"");a.textContent="📞 "+x.t;a.style.cssText="color:#fff;font-size:13px;font-weight:700";l.appendChild(a);
-    const t=document.createElement("span");t.className="tag"+(x.e==="l"?" in":"");t.textContent=x.e==="l"?"Ya llegó":"Espera";
-    d.appendChild(l);d.appendChild(t);box.appendChild(d);
+    const l=document.createElement("div");l.textContent=(x.mesa?"Mesa "+x.mesa+" · ":"")+x.titular;
+    const s=document.createElement("small");s.textContent=x.pers+" personas"+(x.hora?" · "+x.hora:"")+(x.rp?" · RP "+x.rp:"")+(x.consumo?" · "+x.consumo:"")+(x.nota?" · "+x.nota:"");l.appendChild(s);
+    if(x.tel){const a=document.createElement("a");a.href="tel:"+x.tel.replace(/\s/g,"");a.textContent="📞 "+x.tel;a.style.cssText="color:#fff;font-size:13px;font-weight:700";l.appendChild(a)}
+    const side=document.createElement("div");side.style.cssText="display:grid;gap:6px;justify-items:end";
+    const t=document.createElement("span");t.className="tag"+(x.e==="l"?" in":"");t.textContent=x.e==="l"?"Ya llegó":x.e==="n"?"No llegó":"Espera";side.appendChild(t);
+    if(!SIM&&x.e!=="l"){const b=document.createElement("button");b.className="g";b.style.cssText="min-height:34px;padding:0 12px;font-size:11px";b.textContent="Marcar llegó";b.onclick=()=>setEst(x,"llego");side.appendChild(b)}
+    if(!SIM&&x.e==="r"){const b=document.createElement("button");b.className="g";b.style.cssText="min-height:34px;padding:0 12px;font-size:11px";b.textContent="No llegó";b.onclick=()=>setEst(x,"no_llego");side.appendChild(b)}
+    d.appendChild(l);d.appendChild(side);box.appendChild(d);
   });
 }
-$("open-rs").onclick=()=>{$("rq").value="";drawRes();$("resov").classList.add("on")};
+let crDone=false;
+$("open-rs").onclick=async()=>{$("rq").value="";$("resov").classList.add("on");$("rc").textContent="Cargando…";await loadRes();drawRes()};
 $("rs-x").onclick=()=>$("resov").classList.remove("on");
 $("rq").oninput=drawRes;
 function drawCroquis(){
@@ -2564,20 +2583,20 @@ function drawCroquis(){
   mk("text",{x:260,y:410,"text-anchor":"middle",fill:"#aaa","font-size":12,"font-weight":800,"letter-spacing":2},"ENTRADA");
   let n=0;
   for(let r=0;r<6;r++)for(let c=0;c<4;c++){
-    n++;const num=n;const x=[40,150,290,400][c]-0+ (c<2?0:0),y=70+r*54,w=80,h=40;
-    const res=CR_RES[num];const st=res?(res[3]==="l"?"l":"r"):"f";
+    n++;const num=n,x=[40,150,290,400][c],y=70+r*54,w=80,h=40;
+    const res=RES.find(q=>q.mesa===num);const st=res?(res.e==="l"?"l":"r"):"f";
     const fill=st==="l"?"#1fa85a":st==="r"?"#e0a100":"#2a2a2a";
     const g=mk("rect",{x,y,width:w,height:h,rx:8,fill,stroke:st==="f"?"#666":"none",style:"cursor:pointer"});
     mk("text",{x:x+w/2,y:y+h/2+5,"text-anchor":"middle",fill:st==="r"?"#201500":"#fff","font-size":15,"font-weight":800,style:"pointer-events:none"},String(num));
     g.onclick=()=>{
       $("crinfo").textContent="";const b=document.createElement("b");b.textContent="Mesa "+num;$("crinfo").appendChild(b);
-      const s=document.createElement("small");
-      s.textContent=res?res[0]+" · "+res[2]+" personas · RP "+res[1]+" · "+(st==="l"?"ya llegó":"reservada, aún no llega")+" · "+res[4]:"Libre";
-      $("crinfo").appendChild(s);
+      const sm=document.createElement("small");
+      sm.textContent=res?res.titular+" · "+res.pers+" personas · RP "+(res.rp||"—")+" · "+(res.e==="l"?"ya llegó":"reservada, aún no llega")+(res.tel?" · "+res.tel:""):"Libre";
+      $("crinfo").appendChild(sm);
     };
   }
 }
-$("open-cr").onclick=()=>{if(!crDone){drawCroquis();crDone=true}$("crov").classList.add("on")};
+$("open-cr").onclick=async()=>{await loadRes();drawCroquis();crDone=true;$("crinfo").textContent="Toca una mesa.";$("crov").classList.add("on")};
 $("cr-x").onclick=()=>$("crov").classList.remove("on");
 
 /* ---- Cámara ---- */
@@ -2604,12 +2623,19 @@ async function loop(){
   }
   setTimeout(loop,140);
 }
-(async function(){
+let stream=null;
+async function camOn(){
   try{
-    const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"},width:{ideal:1280}},audio:false});
-    v.srcObject=s;await v.play();loop();
-  }catch(e){$("nocam").style.display="flex"}
-})();
+    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"},width:{ideal:1280}},audio:false});
+    v.srcObject=stream;await v.play();$("nocam").style.display="none";$("camtog").textContent="Apagar cámara";
+  }catch(e){stream=null;$("nocam").innerHTML="No se pudo abrir la cámara.<br>Escribe el código del pase abajo.";$("nocam").style.display="flex";$("camtog").textContent="Encender cámara"}
+}
+function camOff(){
+  if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;v.srcObject=null;
+  $("nocam").innerHTML="Cámara apagada";$("nocam").style.display="flex";$("camtog").textContent="Encender cámara";
+}
+$("camtog").onclick=()=>stream?camOff():camOn();
+camOff();loop();
 })();
 </script>
 </body>
