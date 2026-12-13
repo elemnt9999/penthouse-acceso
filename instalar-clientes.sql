@@ -32,8 +32,8 @@ begin
   ok_acc := case u.rol
     when 'hostess' then array['ping','validate','lista','mi_pin','reservas','reserva_estado']
     when 'rp'      then array['ping','mis','mi_pin']
-    when 'gerente' then array['ping','validate','lista','report','corregir','participantes','ganador','mi_pin','clientes','cliente','cliente_nota','rps','rp_ficha','rp_nota','reservas','reserva_crear','reserva_estado']
-    else array['ping','validate','lista','report','corregir','participantes','ganador','mi_pin','clientes','cliente','cliente_nota','rps','rp_ficha','rp_nota','reservas','reserva_crear','reserva_estado','usuarios','usuario_crear','usuario_estado','usuario_pin','bitacora'] end;
+    when 'gerente' then array['ping','validate','lista','report','corregir','participantes','ganador','mi_pin','clientes','cliente','cliente_nota','rps','rp_ficha','rp_nota','noche_rp','reservas','reserva_crear','reserva_estado']
+    else array['ping','validate','lista','report','corregir','participantes','ganador','mi_pin','clientes','cliente','cliente_nota','rps','rp_ficha','rp_nota','noche_rp','reservas','reserva_crear','reserva_estado','usuarios','usuario_crear','usuario_estado','usuario_pin','bitacora'] end;
   if not (p_action = any(ok_acc)) then return jsonb_build_object('ok',false,'msg','Sin permiso'); end if;
 
   if p_action = 'validate' then
@@ -176,6 +176,14 @@ begin
     if not found then return jsonb_build_object('ok',false,'msg','No existe'); end if;
     perform ph.log(u.usuario,'reserva_estado',(d->>'id')||' → '||(d->>'estado'));
     return jsonb_build_object('ok',true);
+
+  elsif p_action = 'noche_rp' then   -- lista de una noche (de un RP, '-' = sin RP, vacío = todos)
+    begin n := coalesce(nullif(p_noche,''),ph.hoy()::text)::date; exception when others then n := ph.hoy(); end;
+    return jsonb_build_object('ok',true,'noche',n::text,'lista',coalesce((select jsonb_agg(jsonb_build_object('ck',ph.ck(rg.wa,rg.nombre),'nombre',rg.nombre,'estado',rg.estado,
+        'hora',ph.hora(rg.hora_entrada),'tipo',rg.tipo,'rp',rg.rp,'etiqueta',coalesce(f.etiqueta,''),
+        'mesa',(select min(rv.mesa) from ph.reservas rv where rv.ck=ph.ck(rg.wa,rg.nombre) and rv.noche=n and rv.estado<>'cancelada')) order by (rg.estado='entró'), rg.nombre)
+      from ph.registros rg left join ph.fichas f on f.ck=ph.ck(rg.wa,rg.nombre)
+      where rg.noche=n and (coalesce(p_code,'')='' or (p_code='-' and rg.rp='') or lower(rg.rp)=lower(p_code))),'[]'::jsonb));
 
   elsif p_action = 'mi_pin' then
     if coalesce(d->>'pin','') !~ '^[0-9]{6}$' then return jsonb_build_object('ok',false,'msg','El PIN debe tener 6 dígitos'); end if;

@@ -36,9 +36,19 @@ td.gd{color:#e8c066;font-weight:800}
 #msg{color:#ffb3ba;font-weight:600;font-size:14px;margin:10px 0}
 .demo{font-size:11px;color:#e0a100;font-weight:700;letter-spacing:.1em;text-transform:uppercase;margin-bottom:10px}
 .back{display:inline-block;color:#fff;text-decoration:none;border:1.5px solid #2a2a2a;border-radius:999px;padding:7px 14px;font:700 12px Montserrat,system-ui,sans-serif;letter-spacing:.06em;margin-bottom:14px}
+td.clk{cursor:pointer;text-decoration:underline;text-underline-offset:4px}
+.mod{position:fixed;inset:0;background:rgba(0,0,0,.85);display:none;align-items:flex-start;justify-content:center;padding:16px;overflow:auto;z-index:5}.mod.on{display:flex}
+.mbox{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;width:100%;max-width:560px;margin:auto}
+.mbox h2{font-size:22px;margin:0 0 4px}
+.pl{display:flex;justify-content:space-between;gap:10px;align-items:center;background:#0d0d0d;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:6px;font-weight:700;font-size:15px;cursor:pointer}
+.pl small{display:block;color:var(--mu);font-weight:600;font-size:12px}
+.tg{flex:none;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;border-radius:999px;padding:4px 9px;background:#2b2b2b;color:#ccc;margin-left:6px}
+.tg.vip{background:#4a3a0c;color:#e8c066}.tg.in{background:#12452a;color:#7ff0ae}
+@media(min-width:900px){.wrap{max-width:860px}}
 </style>
 <script src="config.js"></script>
 <script src="ph-supabase.js"></script>
+<script defer src="ph-ui.js"></script>
 </head>
 <body>
 <div class="wrap">
@@ -57,11 +67,13 @@ td.gd{color:#e8c066;font-weight:800}
   <table><thead><tr><th>RP</th><th>Registrados</th><th>Entraron</th><th>%</th></tr></thead><tbody id="rows"></tbody></table>
   <table style="margin-top:14px"><thead><tr><th>Cómo llegaron</th><th>Registrados</th><th>Entraron</th><th>%</th></tr></thead><tbody id="tipos"></tbody></table>
   <div id="extra" class="note" style="margin-top:12px"></div>
+  <div class="bar" style="margin-top:18px"><a href="clientes.html?from=reporte" style="flex:1;text-decoration:none"><button class="g" type="button" style="width:100%">Base de datos de todos los clientes</button></a></div>
   <div class="sec">Corregir después del corte</div>
   <input id="fq" type="search" placeholder="Buscar a alguien registrado que no pasó por el escáner" autocomplete="off">
   <div id="pend"></div>
   <p class="note">Para pagar a los RPs usa la columna “Entraron”: solo cuenta a quien pasó por la puerta con su pase y activó su token. Los registrados que no llegaron no suman, ni para el pago ni para la rifa.</p>
 </div>
+<div class="mod" id="nmod"><div class="mbox" id="nbox"></div></div>
 <script>
 (function(){
 "use strict";
@@ -96,7 +108,9 @@ function render(r){
   const tb=$("rows");tb.textContent="";
   r.rps.sort((a,b)=>b.ent-a.ent||b.reg-a.reg).forEach(x=>{
     const tr=document.createElement("tr");
-    [x.rp,x.reg,x.ent,pct(x.ent,x.reg)].forEach((v,i)=>{const td=document.createElement("td");td.textContent=v;if(i===2)td.className="ent";tr.appendChild(td)});tb.appendChild(tr)});
+    [x.rp,x.reg,x.ent,pct(x.ent,x.reg)].forEach((v,i)=>{const td=document.createElement("td");td.textContent=v;if(i===2)td.className="ent";
+      if((i===1||i===2)&&!demo){td.classList.add("clk");td.title="Ver la lista";td.onclick=()=>openNoche(x.rp==="Sin RP"?"-":x.rp,x.rp)}
+      tr.appendChild(td)});tb.appendChild(tr)});
   const tt=$("tipos");tt.textContent="";
   r.tipos.forEach(x=>{const tr=document.createElement("tr");
     [(TL[x.tipo]||x.tipo),x.reg,x.ent,pct(x.ent,x.reg)].forEach((v,i)=>{const td=document.createElement("td");td.textContent=v;if(i===2)td.className="ent";tr.appendChild(td)});tt.appendChild(tr)});
@@ -127,6 +141,29 @@ function drawPend(){
     d.appendChild(l);d.appendChild(b);box.appendChild(d);
   });
 }
+
+async function openNoche(code,label){
+  const nb=$("nbox");nb.textContent="Cargando…";$("nmod").classList.add("on");
+  let r;try{r=await (await fetch(CONFIG.endpoint+"?action=noche_rp&noche="+encodeURIComponent($("dia").value)+"&code="+encodeURIComponent(code)+"&key="+encodeURIComponent(KEY))).json()}catch(e){nb.textContent="Sin conexión.";return}
+  if(!r.ok){nb.textContent=r.msg||"No se pudo cargar";return}
+  nb.textContent="";const h=document.createElement("h2");h.textContent=(label==="Sin RP"?"Sin RP":"RP "+label);nb.appendChild(h);
+  const sub=document.createElement("div");sub.className="note";const en=r.lista.filter(x=>x.estado==="entró"),es=r.lista.filter(x=>x.estado!=="entró");
+  sub.textContent=fechaL(r.noche)+" · "+en.length+" entraron · "+es.length+" en espera";nb.appendChild(sub);
+  [["Entraron",en],["En espera (no han entrado)",es]].forEach(g=>{
+    const t=document.createElement("div");t.className="sec";t.textContent=g[0]+" ("+g[1].length+")";nb.appendChild(t);
+    if(!g[1].length){const d=document.createElement("div");d.className="note";d.textContent="Nadie.";nb.appendChild(d)}
+    g[1].forEach(x=>{
+      const d=document.createElement("div");d.className="pl";const l=document.createElement("div");l.textContent=x.nombre;
+      if(x.etiqueta){const t=document.createElement("span");t.className="tg vip";t.textContent=x.etiqueta;l.appendChild(t)}
+      const s=document.createElement("small");s.textContent=(x.mesa?"Mesa "+x.mesa+" · ":"")+(x.estado==="entró"&&x.hora?"Entró "+x.hora:"Registrado");l.appendChild(s);
+      d.appendChild(l);const a=document.createElement("span");a.className="tg";a.textContent="Ficha ›";d.appendChild(a);
+      d.onclick=()=>{location.href="clientes.html?from=reporte&c="+encodeURIComponent(x.ck)};nb.appendChild(d);
+    });
+  });
+  const c=document.createElement("button");c.className="g";c.style.cssText="width:100%;margin-top:12px";c.textContent="Cerrar";c.onclick=()=>$("nmod").classList.remove("on");nb.appendChild(c);
+}
+const fechaL=s=>{const m=/^(\d{4})-(\d\d)-(\d\d)/.exec(s||"");return m?m[3]+"/"+m[2]+"/"+m[1]:""};
+$("nmod").onclick=e=>{if(e.target===$("nmod"))$("nmod").classList.remove("on")};
 $("fq").oninput=drawPend;
 async function load(){
   $("msg").textContent="Cargando…";

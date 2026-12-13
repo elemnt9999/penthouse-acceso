@@ -35,6 +35,7 @@ a.lnk{color:#fff}
 </style>
 <script src="config.js"></script>
 <script src="ph-supabase.js"></script>
+<script defer src="ph-ui.js"></script>
 </head>
 <body><div class="wrap">
 <a class="back" id="bk" href="panel.html">← Volver</a>
@@ -56,7 +57,7 @@ const el=(t,txt,c)=>{const e=document.createElement(t);if(txt!=null)e.textConten
 const fecha=s=>{const m=/^(\d{4})-(\d\d)-(\d\d)/.exec(s||"");return m?m[3]+"/"+m[2]+"/"+m[1]:""};
 const night=()=>{const d=new Date();if(d.getHours()<7)d.setDate(d.getDate()-1);const p=n=>String(n).padStart(2,"0");return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate())};
 const FROM=new URLSearchParams(location.search).get("from");
-const backHref=FROM==="puerta"?"puerta.html":"panel.html";
+const backHref=FROM==="puerta"?"puerta.html":FROM==="reporte"?"reporte.html":"panel.html";
 const waLink=t=>"https://wa.me/"+(String(t).replace(/\D/g,"").length===10?"52":"")+String(t).replace(/\D/g,"");
 
 $("bk").href=backHref;
