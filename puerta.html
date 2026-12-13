@@ -10,9 +10,9 @@
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:var(--bg);color:#fff;font-family:Montserrat,system-ui,sans-serif}
 body{display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
-header{display:flex;justify-content:space-between;align-items:center;padding:14px 20px;border-bottom:1px solid var(--line);font-weight:800;letter-spacing:.16em;text-transform:uppercase;font-size:14px}
+header{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px 14px;white-space:nowrap;border-bottom:1px solid var(--line);font-weight:800;letter-spacing:.16em;text-transform:uppercase;font-size:13px}
 header b{color:var(--red)}
-#cnt{font-size:18px;letter-spacing:.04em}
+#cnt{font-size:15px;letter-spacing:.04em}
 main{flex:1;display:grid;grid-template-rows:minmax(220px,1fr) auto auto;gap:14px;padding:14px;max-width:760px;width:100%;margin:0 auto}
 #cam{position:relative;border-radius:18px;overflow:hidden;background:#000;border:1px solid var(--line)}
 video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
@@ -45,18 +45,27 @@ button.g{background:transparent;border:1.5px solid var(--line)}
 .tag{flex:none;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;border-radius:999px;padding:5px 10px;background:#2b2b2b;color:#ccc}
 .tag.in{background:#12452a;color:#7ff0ae}
 #qrbox{background:#fff;border-radius:14px;padding:12px;width:min(300px,70vw);margin:0 auto}
+.back{color:#fff;text-decoration:none;border:1.5px solid var(--line);border-radius:999px;padding:6px 12px;font-size:12px;letter-spacing:.06em;margin-right:8px;white-space:nowrap}
+#crov .box{max-width:560px}
+#crsvg{width:100%;background:#0d0d0d;border:1px solid var(--line);border-radius:12px;display:block}
+.lg{display:flex;gap:12px;flex-wrap:wrap;font-size:11.5px;font-weight:700;color:var(--mu)}
+.lg i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+#crinfo{min-height:62px;background:#0d0d0d;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:14px;font-weight:700;line-height:1.4}
+#crinfo small{display:block;color:var(--mu);font-weight:600;font-size:12px}
+.simtag{font-size:11px;color:var(--warn);font-weight:800;letter-spacing:.1em;text-transform:uppercase}
 </style>
 <script src="config.js"></script>
 <script src="ph-supabase.js"></script>
 </head>
 <body>
-<header><span>Penthouse <b>· Puerta</b></span><span id="cnt">0 entradas</span></header>
+<header><span><a href="panel.html" class="back">← Panel</a> Penthouse <b>· Puerta</b></span><span id="cnt">0 entradas</span></header>
 <main>
   <div id="cam"><video id="v" playsinline muted></video><div class="frame"></div><div id="nocam">No se pudo abrir la cámara.<br>Escribe el código del pase abajo.</div></div>
   <div id="res"><div id="st">Listo</div><div id="nm">Escanea un pase</div><div id="sub"></div><div id="act"></div></div>
   <div>
     <form id="man" class="row"><input id="code" placeholder="Código del pase" maxlength="8" autocomplete="off" autocapitalize="characters"><button>Validar</button></form>
     <div class="row" style="margin-top:10px"><button class="g" id="open-list" type="button" style="flex:1">Lista de hoy</button><button class="g" id="open-qr" type="button" style="flex:1">QR para registrarse</button></div>
+    <div class="row" style="margin-top:10px"><button class="g" id="open-cr" type="button" style="flex:1">Croquis de mesas</button></div>
     <div class="demo" id="demo" style="display:none">Modo demo: sin conexión a la hoja</div>
   </div>
 </main>
@@ -82,6 +91,16 @@ button.g{background:transparent;border:1.5px solid var(--line)}
   <p>Que escanee este QR con su propio celular, llene su registro y regrese a mostrar su pase.</p>
   <div id="qrbox"></div>
   <button class="g" id="qr-x" type="button">Cerrar</button>
+</div></div>
+
+<div class="ov" id="crov"><div class="box">
+  <h2>Croquis de mesas</h2>
+  <div class="simtag">Simulación · datos de ejemplo</div>
+  <p>Solo lectura. Toca una mesa para ver a quién espera y con qué RP.</p>
+  <svg id="crsvg" viewBox="0 0 520 430" role="img" aria-label="Croquis de mesas"></svg>
+  <div class="lg"><span><i style="background:#2a2a2a;border:1px solid #666"></i>Libre</span><span><i style="background:#e0a100"></i>Reservada</span><span><i style="background:#1fa85a"></i>Ya llegó</span></div>
+  <div id="crinfo">Toca una mesa.</div>
+  <button class="g" id="cr-x" type="button">Cerrar</button>
 </div></div>
 
 <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
@@ -2504,6 +2523,35 @@ $("open-qr").onclick=()=>{
   $("qrov").classList.add("on");
 };
 $("qr-x").onclick=()=>$("qrov").classList.remove("on");
+
+
+/* ---- Croquis de mesas (SIMULACIÓN: datos de ejemplo, solo lectura) ---- */
+const CR_RES={3:["Fernanda Ruiz","Mariana",6,"r"],5:["Andrea López","Diego",4,"l"],6:["Carlos Méndez","Mariana",8,"l"],8:["Sofía Herrera","Diego",5,"r"],11:["Luis Ortega","Mariana",4,"l"],12:["Valeria Cruz","Directo",6,"r"],14:["Jorge Salas","Diego",10,"l"],17:["Paola Vega","Mariana",4,"r"],19:["Ricardo Peña","Directo",6,"r"],22:["Daniela Torres","Diego",5,"l"]};
+let crDone=false;
+function drawCroquis(){
+  const svg=$("crsvg"),NS="http://www.w3.org/2000/svg";svg.textContent="";
+  const mk=(n,a,t)=>{const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);if(t)e.textContent=t;svg.appendChild(e);return e};
+  mk("rect",{x:150,y:12,width:220,height:34,rx:8,fill:"#1d1d1d",stroke:"#444"});
+  mk("text",{x:260,y:34,"text-anchor":"middle",fill:"#aaa","font-size":13,"font-weight":800,"letter-spacing":2},"ESCENARIO / DJ");
+  mk("rect",{x:200,y:392,width:120,height:26,rx:8,fill:"#1d1d1d",stroke:"#444"});
+  mk("text",{x:260,y:410,"text-anchor":"middle",fill:"#aaa","font-size":12,"font-weight":800,"letter-spacing":2},"ENTRADA");
+  let n=0;
+  for(let r=0;r<6;r++)for(let c=0;c<4;c++){
+    n++;const num=n;const x=[40,150,290,400][c]-0+ (c<2?0:0),y=70+r*54,w=80,h=40;
+    const res=CR_RES[num];const st=res?(res[3]==="l"?"l":"r"):"f";
+    const fill=st==="l"?"#1fa85a":st==="r"?"#e0a100":"#2a2a2a";
+    const g=mk("rect",{x,y,width:w,height:h,rx:8,fill,stroke:st==="f"?"#666":"none",style:"cursor:pointer"});
+    mk("text",{x:x+w/2,y:y+h/2+5,"text-anchor":"middle",fill:st==="r"?"#201500":"#fff","font-size":15,"font-weight":800,style:"pointer-events:none"},String(num));
+    g.onclick=()=>{
+      $("crinfo").textContent="";const b=document.createElement("b");b.textContent="Mesa "+num;$("crinfo").appendChild(b);
+      const s=document.createElement("small");
+      s.textContent=res?res[0]+" · "+res[2]+" personas · RP "+res[1]+" · "+(st==="l"?"ya llegó":"reservada, aún no llega"):"Libre";
+      $("crinfo").appendChild(s);
+    };
+  }
+}
+$("open-cr").onclick=()=>{if(!crDone){drawCroquis();crDone=true}$("crov").classList.add("on")};
+$("cr-x").onclick=()=>$("crov").classList.remove("on");
 
 /* ---- Cámara ---- */
 const v=$("v"),cv=document.createElement("canvas"),cx=cv.getContext("2d",{willReadFrequently:true});
