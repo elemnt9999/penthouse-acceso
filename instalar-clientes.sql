@@ -15,6 +15,13 @@ create table if not exists ph.reservas (
 );
 alter table ph.reservas enable row level security;
 revoke all on ph.reservas from anon, authenticated, public;
+create table if not exists ph.contenido (
+  id bigserial primary key, titulo text not null, tipo text not null default 'flyer' check (tipo in ('flyer','video','historia','foto')),
+  url text not null, poster text not null default '', texto text not null default '', desde date, hasta date,
+  activo boolean not null default true, creado_por text not null default '', creado timestamptz not null default now()
+);
+alter table ph.contenido enable row level security;
+revoke all on ph.contenido from anon, authenticated, public;
 create or replace function ph.ck(w text, n text) returns text language sql immutable set search_path = '' as $$
   select ph.h('ck:'||coalesce(nullif(right(regexp_replace(coalesce(w,''),'\D','','g'),10),''),'n:'||lower(coalesce(n,''))))
 $$;
@@ -31,9 +38,9 @@ begin
 
   ok_acc := case u.rol
     when 'hostess' then array['ping','validate','lista','mi_pin','reservas','reserva_estado']
-    when 'rp'      then array['ping','mis','mi_pin']
-    when 'gerente' then array['ping','validate','lista','report','corregir','participantes','ganador','mi_pin','clientes','cliente','cliente_nota','rps','rp_ficha','rp_nota','noche_rp','reservas','reserva_crear','reserva_estado']
-    else array['ping','validate','lista','report','corregir','participantes','ganador','mi_pin','clientes','cliente','cliente_nota','rps','rp_ficha','rp_nota','noche_rp','reservas','reserva_crear','reserva_estado','usuarios','usuario_crear','usuario_estado','usuario_pin','bitacora'] end;
+    when 'rp'      then array['ping','mis','mi_pin','contenido']
+    when 'gerente' then array['ping','validate','lista','report','corregir','participantes','ganador','mi_pin','clientes','cliente','cliente_nota','rps','rp_ficha','rp_nota','noche_rp','contenido','contenido_add','contenido_estado','reservas','reserva_crear','reserva_estado']
+    else array['ping','validate','lista','report','corregir','participantes','ganador','mi_pin','clientes','cliente','cliente_nota','rps','rp_ficha','rp_nota','noche_rp','contenido','contenido_add','contenido_estado','reservas','reserva_crear','reserva_estado','usuarios','usuario_crear','usuario_estado','usuario_pin','bitacora'] end;
   if not (p_action = any(ok_acc)) then return jsonb_build_object('ok',false,'msg','Sin permiso'); end if;
 
   if p_action = 'validate' then
@@ -184,6 +191,26 @@ begin
         'mesa',(select min(rv.mesa) from ph.reservas rv where rv.ck=ph.ck(rg.wa,rg.nombre) and rv.noche=n and rv.estado<>'cancelada')) order by (rg.estado='entró'), rg.nombre)
       from ph.registros rg left join ph.fichas f on f.ck=ph.ck(rg.wa,rg.nombre)
       where rg.noche=n and (coalesce(p_code,'')='' or (p_code='-' and rg.rp='') or lower(rg.rp)=lower(p_code))),'[]'::jsonb));
+
+  elsif p_action = 'contenido' then   -- material de la semana para compartir (RP, gerente, admin)
+    return jsonb_build_object('ok',true,'lista',coalesce((select jsonb_agg(jsonb_build_object('id',id,'titulo',titulo,'tipo',tipo,'url',url,'poster',poster,'texto',texto,
+        'desde',desde::text,'hasta',hasta::text,'activo',activo) order by creado desc, id desc)
+      from ph.contenido where (activo and (hasta is null or hasta >= ph.hoy())) or (u.rol in ('admin','gerente') and coalesce(p_code,'')='todo')),'[]'::jsonb));
+
+  elsif p_action = 'contenido_add' then
+    if coalesce(trim(d->>'titulo'),'') = '' or coalesce(trim(d->>'url'),'') = '' then return jsonb_build_object('ok',false,'msg','Falta el título o el enlace'); end if;
+    if coalesce(d->>'tipo','flyer') not in ('flyer','video','historia','foto') then return jsonb_build_object('ok',false,'msg','Tipo no válido'); end if;
+    insert into ph.contenido(titulo,tipo,url,poster,texto,desde,hasta,creado_por) values
+      (left(trim(d->>'titulo'),80),coalesce(d->>'tipo','flyer'),left(trim(d->>'url'),500),left(coalesce(d->>'poster',''),500),left(coalesce(d->>'texto',''),600),
+       nullif(d->>'desde','')::date,nullif(d->>'hasta','')::date,u.usuario);
+    perform ph.log(u.usuario,'contenido_add',left(d->>'titulo',60));
+    return jsonb_build_object('ok',true);
+
+  elsif p_action = 'contenido_estado' then
+    update ph.contenido set activo = coalesce((d->>'activo')::boolean,true) where id = (d->>'id')::bigint;
+    if not found then return jsonb_build_object('ok',false,'msg','No existe'); end if;
+    perform ph.log(u.usuario,'contenido_estado',(d->>'id')||' → '||(d->>'activo'));
+    return jsonb_build_object('ok',true);
 
   elsif p_action = 'mi_pin' then
     if coalesce(d->>'pin','') !~ '^[0-9]{6}$' then return jsonb_build_object('ok',false,'msg','El PIN debe tener 6 dígitos'); end if;

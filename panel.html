@@ -2441,6 +2441,7 @@ function home(){
   $("hRol").textContent=ROLES[me.rol];$("hNom").textContent=me.nombre;
   const t=$("hTiles");t.textContent="";$("vRp").classList.add("hid");
   if(me.rol==="hostess"||me.rol==="gerente"||me.rol==="admin")t.appendChild(tile("puerta.html","Puerta","Escanear pases, reservas y croquis de hoy"));
+  if(me.rol!=="hostess")t.appendChild(tile("contenido.html","Contenido de la semana","Flyers, videos e historias para descargar y compartir"));
   if(me.rol==="gerente"||me.rol==="admin"){
     t.appendChild(tile("reporte.html","Reporte de la noche","Por RP, por origen y correcciones después del corte"));
     t.appendChild(tile("reservas.html","Reservas","Crear reservas con ticket y marcar quién llegó"));
