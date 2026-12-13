@@ -46,6 +46,7 @@ button.g{background:transparent;border:1.5px solid var(--line)}
 .tag.in{background:#12452a;color:#7ff0ae}
 #qrbox{background:#fff;border-radius:14px;padding:12px;width:min(300px,70vw);margin:0 auto}
 .back{color:#fff;text-decoration:none;border:1.5px solid var(--line);border-radius:999px;padding:6px 12px;font-size:12px;letter-spacing:.06em;margin-right:8px;white-space:nowrap}
+#resov .box{max-width:520px}
 #crov .box{max-width:560px}
 #crsvg{width:100%;background:#0d0d0d;border:1px solid var(--line);border-radius:12px;display:block}
 .lg{display:flex;gap:12px;flex-wrap:wrap;font-size:11.5px;font-weight:700;color:var(--mu)}
@@ -65,7 +66,7 @@ button.g{background:transparent;border:1.5px solid var(--line)}
   <div>
     <form id="man" class="row"><input id="code" placeholder="Código del pase" maxlength="8" autocomplete="off" autocapitalize="characters"><button>Validar</button></form>
     <div class="row" style="margin-top:10px"><button class="g" id="open-list" type="button" style="flex:1">Lista de hoy</button><button class="g" id="open-qr" type="button" style="flex:1">QR para registrarse</button></div>
-    <div class="row" style="margin-top:10px"><button class="g" id="open-cr" type="button" style="flex:1">Croquis de mesas</button></div>
+    <div class="row" style="margin-top:10px"><button class="g" id="open-rs" type="button" style="flex:1">Reservas</button><button class="g" id="open-cr" type="button" style="flex:1">Croquis de mesas</button></div>
     <div class="demo" id="demo" style="display:none">Modo demo: sin conexión a la hoja</div>
   </div>
 </main>
@@ -91,6 +92,16 @@ button.g{background:transparent;border:1.5px solid var(--line)}
   <p>Que escanee este QR con su propio celular, llene su registro y regrese a mostrar su pase.</p>
   <div id="qrbox"></div>
   <button class="g" id="qr-x" type="button">Cerrar</button>
+</div></div>
+
+<div class="ov" id="resov"><div class="box">
+  <h2>Reservas de hoy</h2>
+  <div class="simtag">Simulación · datos de ejemplo</div>
+  <p>Solo lectura. Para dudas o si el cliente no llega: llama al número del titular de la reserva.</p>
+  <input id="rq" type="text" placeholder="Buscar por nombre o número de mesa" autocomplete="off">
+  <div id="rc" style="font-size:12.5px;color:var(--mu);font-weight:700"></div>
+  <div id="rl" style="max-height:46vh;overflow:auto;display:grid;gap:6px"></div>
+  <button class="g" id="rs-x" type="button">Cerrar</button>
 </div></div>
 
 <div class="ov" id="crov"><div class="box">
@@ -2526,8 +2537,24 @@ $("qr-x").onclick=()=>$("qrov").classList.remove("on");
 
 
 /* ---- Croquis de mesas (SIMULACIÓN: datos de ejemplo, solo lectura) ---- */
-const CR_RES={3:["Fernanda Ruiz","Mariana",6,"r"],5:["Andrea López","Diego",4,"l"],6:["Carlos Méndez","Mariana",8,"l"],8:["Sofía Herrera","Diego",5,"r"],11:["Luis Ortega","Mariana",4,"l"],12:["Valeria Cruz","Directo",6,"r"],14:["Jorge Salas","Diego",10,"l"],17:["Paola Vega","Mariana",4,"r"],19:["Ricardo Peña","Directo",6,"r"],22:["Daniela Torres","Diego",5,"l"]};
+const CR_RES={3:["Fernanda Ruiz","Mariana",6,"r","55 5501 0003","Cumpleaños, llega 11:30 pm"],5:["Andrea López","Diego",4,"l","55 5501 0005",""],6:["Carlos Méndez","Mariana",8,"l","55 5501 0006","Botella de cortesía"],8:["Sofía Herrera","Diego",5,"r","55 5501 0008","Llega tarde"],11:["Luis Ortega","Mariana",4,"l","55 5501 0011",""],12:["Valeria Cruz","Directo",6,"r","55 5501 0012","Pidió mesa cerca de la pista"],14:["Jorge Salas","Diego",10,"l","55 5501 0014","Grupo grande, 2 botellas"],17:["Paola Vega","Mariana",4,"r","55 5501 0017",""],19:["Ricardo Peña","Directo",6,"r","55 5501 0019","Cliente frecuente"],22:["Daniela Torres","Diego",5,"l","55 5501 0022",""]};
 let crDone=false;
+function drawRes(){
+  const q=norm($("rq").value.trim()),box=$("rl");box.textContent="";
+  const rows=Object.keys(CR_RES).map(Number).sort((a,b)=>a-b).map(k=>({m:k,n:CR_RES[k][0],rp:CR_RES[k][1],p:CR_RES[k][2],e:CR_RES[k][3],t:CR_RES[k][4],o:CR_RES[k][5]})).filter(x=>!q||norm(x.n).includes(q)||String(x.m)===q);
+  $("rc").textContent=rows.length+" reservas · "+rows.filter(x=>x.e==="l").length+" ya llegaron";
+  rows.forEach(x=>{
+    const d=document.createElement("div");d.className="it";d.style.alignItems="flex-start";
+    const l=document.createElement("div");l.textContent="Mesa "+x.m+" · "+x.n;
+    const s=document.createElement("small");s.textContent=x.p+" personas · RP "+x.rp+(x.o?" · "+x.o:"");l.appendChild(s);
+    const a=document.createElement("a");a.href="tel:"+x.t.replace(/\s/g,"");a.textContent="📞 "+x.t;a.style.cssText="color:#fff;font-size:13px;font-weight:700";l.appendChild(a);
+    const t=document.createElement("span");t.className="tag"+(x.e==="l"?" in":"");t.textContent=x.e==="l"?"Ya llegó":"Espera";
+    d.appendChild(l);d.appendChild(t);box.appendChild(d);
+  });
+}
+$("open-rs").onclick=()=>{$("rq").value="";drawRes();$("resov").classList.add("on")};
+$("rs-x").onclick=()=>$("resov").classList.remove("on");
+$("rq").oninput=drawRes;
 function drawCroquis(){
   const svg=$("crsvg"),NS="http://www.w3.org/2000/svg";svg.textContent="";
   const mk=(n,a,t)=>{const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);if(t)e.textContent=t;svg.appendChild(e);return e};
@@ -2545,7 +2572,7 @@ function drawCroquis(){
     g.onclick=()=>{
       $("crinfo").textContent="";const b=document.createElement("b");b.textContent="Mesa "+num;$("crinfo").appendChild(b);
       const s=document.createElement("small");
-      s.textContent=res?res[0]+" · "+res[2]+" personas · RP "+res[1]+" · "+(st==="l"?"ya llegó":"reservada, aún no llega"):"Libre";
+      s.textContent=res?res[0]+" · "+res[2]+" personas · RP "+res[1]+" · "+(st==="l"?"ya llegó":"reservada, aún no llega")+" · "+res[4]:"Libre";
       $("crinfo").appendChild(s);
     };
   }
