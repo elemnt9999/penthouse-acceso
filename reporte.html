@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Penthouse · Reporte de la noche</title>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--red:#CA0215;--bg:#070707;--card:#141414;--line:#2a2a2a;--mu:#9b9b9b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:#fff;font-family:Montserrat,system-ui,sans-serif}
+.wrap{max-width:720px;margin:0 auto;padding:22px 18px 50px}
+h1{font-size:13px;letter-spacing:.2em;text-transform:uppercase;color:var(--red);margin:0 0 4px}
+h2{font-size:28px;margin:0 0 18px}
+.bar{display:flex;gap:10px;align-items:center;margin-bottom:18px}
+input[type=date],input[type=password]{background:var(--card);border:1.5px solid var(--line);border-radius:10px;padding:11px 12px;color:#fff;font:600 15px Montserrat,sans-serif;color-scheme:dark}
+button{border:0;border-radius:10px;padding:12px 18px;background:var(--red);color:#fff;font:800 13px Montserrat,sans-serif;letter-spacing:.08em;text-transform:uppercase;cursor:pointer}
+button.g{background:transparent;border:1.5px solid var(--line)}
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:18px}
+.k{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.k b{display:block;font-size:30px;font-weight:800}
+.k span{font-size:12px;color:var(--mu);font-weight:600}
+table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+th,td{padding:12px 14px;text-align:right;font-size:15px;border-bottom:1px solid var(--line)}
+th{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--mu);font-weight:700}
+th:first-child,td:first-child{text-align:left;font-weight:700}
+td.ent{color:#5ee08e;font-weight:800}
+tr:last-child td{border-bottom:0}
+.sec{font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--mu);margin:26px 0 10px}
+.pr{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:6px;font-weight:700;font-size:14px}
+.pr small{display:block;color:var(--mu);font-weight:600;font-size:12px}
+.pr button{padding:9px 14px;font-size:12px}
+#fq{width:100%;background:var(--card);border:1.5px solid var(--line);border-radius:10px;padding:11px 12px;color:#fff;font:600 15px Montserrat,sans-serif;margin-bottom:10px;color-scheme:dark}
+td.gd{color:#e8c066;font-weight:800}
+.note{color:var(--mu);font-size:12.5px;line-height:1.5;margin-top:12px}
+#msg{color:#ffb3ba;font-weight:600;font-size:14px;margin:10px 0}
+.demo{font-size:11px;color:#e0a100;font-weight:700;letter-spacing:.1em;text-transform:uppercase;margin-bottom:10px}
+</style>
+<script src="config.js"></script>
+<script src="ph-supabase.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <h1>Penthouse</h1>
+  <h2>Reporte de la noche</h2>
+  <div class="demo" id="demo" style="display:none">Modo demo: datos de este navegador</div>
+  <div class="bar" id="keybar" style="display:none"><input id="key" type="password" placeholder="Clave del dueño"><button id="keybtn">Entrar</button></div>
+  <div class="bar"><input type="date" id="dia"><button id="go">Ver</button><button class="g" id="copy">Copiar resumen</button></div>
+  <div id="msg"></div>
+  <div class="kpis">
+    <div class="k"><b id="k1">–</b><span>Registrados</span></div>
+    <div class="k"><b id="k2">–</b><span>Entraron (token activo)</span></div>
+    <div class="k"><b id="k3">–</b><span>Asistencia</span></div>
+  </div>
+  <table><thead><tr><th>RP</th><th>Registrados</th><th>Entraron</th><th>%</th></tr></thead><tbody id="rows"></tbody></table>
+  <table style="margin-top:14px"><thead><tr><th>Cómo llegaron</th><th>Registrados</th><th>Entraron</th><th>%</th></tr></thead><tbody id="tipos"></tbody></table>
+  <div id="extra" class="note" style="margin-top:12px"></div>
+  <div class="sec">Golden Ticket</div>
+  <table><thead><tr><th>Titular</th><th>Vence</th><th>Esa noche</th><th>Visitas</th></tr></thead><tbody id="gt"></tbody></table>
+  <div class="sec">Corregir después del corte</div>
+  <input id="fq" type="search" placeholder="Buscar a alguien registrado que no pasó por el escáner" autocomplete="off">
+  <div id="pend"></div>
+  <p class="note">Para pagar a los RPs usa la columna “Entraron”: solo cuenta a quien pasó por la puerta con su pase y activó su token. Los registrados que no llegaron no suman, ni para el pago ni para la rifa.</p>
+</div>
+<script>
+(function(){
+"use strict";
+const CONFIG={endpoint:(window.PH_CONFIG&&PH_CONFIG.url)?PH_CONFIG.url+"/ph":""};   // misma URL del Apps Script. Vacío = modo demo
+const $=id=>document.getElementById(id);
+const demo=!CONFIG.endpoint;
+const night=()=>{const d=new Date();if(d.getHours()<7)d.setDate(d.getDate()-1);const p=n=>String(n).padStart(2,"0");return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate())};
+$("dia").value=night();
+let KEY="";try{KEY=localStorage.getItem("ph_key_dueno")||""}catch(e){}
+if(demo)$("demo").style.display="block";
+else if(!KEY)$("keybar").style.display="flex";
+$("keybtn").onclick=()=>{KEY=$("key").value.trim();try{localStorage.setItem("ph_key_dueno",KEY)}catch(e){}$("keybar").style.display="none";load()};
+const pct=(a,b)=>b?Math.round(a/b*100)+"%":"–";
+let last=null;
+const TL={rp:"Con link de un RP",estand:"QR del estand",web:"Pre-registro en las páginas",reserva:"Reserva por DM",puerta:"QR de la puerta"};
+function add(m,k,ent){const o=m[k]||(m[k]={reg:0,ent:0});o.reg++;if(ent)o.ent++}
+function demoReport(noche){
+  let all=[];try{all=JSON.parse(localStorage.getItem("ph_registros"))||[]}catch(e){}
+  all=all.filter(x=>x.noche===noche);
+  const rps={},tipos={};let ent=0;
+  all.forEach(x=>{const e=x.estado==="entró";if(e)ent++;add(rps,x.rrpp||"Sin RP",e);add(tipos,x.tipo||"web",e)});
+  const gv=(()=>{try{return JSON.parse(localStorage.getItem("ph_golden_visitas"))||[]}catch(e){return[]}})();
+  const gs=(()=>{try{return JSON.parse(localStorage.getItem("ph_golden"))||[]}catch(e){return[]}})();
+  const golden=gs.map(g=>{const v=gv.filter(x=>x.codigo===g.codigo);return{nombre:g.nombre,vence:g.vence,estado:g.estado||"activo",visitas:v.length,hoy:v.filter(x=>x.noche===noche).length}});
+  const pendientes=all.filter(x=>x.estado!=="entró").map(x=>({codigo:x.codigo,nombre:x.nombre,rp:x.rrpp}));
+  const manual=all.filter(x=>x.estado==="entró"&&x.marcado==="manual").length;
+  return{ok:true,noche,total:all.length,entraron:ent,manual,pendientes,golden,rps:Object.entries(rps).map(([rp,v])=>({rp,...v})),tipos:Object.entries(tipos).map(([tipo,v])=>({tipo,...v}))};
+}
+function render(r){
+  last=r;$("msg").textContent="";
+  $("k1").textContent=r.total;$("k2").textContent=r.entraron;$("k3").textContent=pct(r.entraron,r.total);
+  const tb=$("rows");tb.textContent="";
+  r.rps.sort((a,b)=>b.ent-a.ent||b.reg-a.reg).forEach(x=>{
+    const tr=document.createElement("tr");
+    [x.rp,x.reg,x.ent,pct(x.ent,x.reg)].forEach((v,i)=>{const td=document.createElement("td");td.textContent=v;if(i===2)td.className="ent";tr.appendChild(td)});tb.appendChild(tr)});
+  const tt=$("tipos");tt.textContent="";
+  r.tipos.forEach(x=>{const tr=document.createElement("tr");
+    [(TL[x.tipo]||x.tipo),x.reg,x.ent,pct(x.ent,x.reg)].forEach((v,i)=>{const td=document.createElement("td");td.textContent=v;if(i===2)td.className="ent";tr.appendChild(td)});tt.appendChild(tr)});
+  if(!r.rps.length){$("msg").textContent="Sin registros esa noche."}
+  const gh=(r.golden||[]).reduce((a,g)=>a+g.hoy,0);
+  $("extra").textContent="Golden Ticket esa noche: "+gh+(gh===1?" visita":" visitas")+" · Marcados a mano por ti: "+(r.manual||0)+(r.manual>2?" (si se repite noche tras noche, revisa quién estaba en la puerta)":"");
+  const g=$("gt");g.textContent="";
+  (r.golden||[]).forEach(x=>{const tr=document.createElement("tr");
+    [x.nombre,x.vence.split("-").reverse().join("/"),x.hoy,x.visitas].forEach((v,i)=>{const td=document.createElement("td");td.textContent=v;if(i===2)td.className="gd";tr.appendChild(td)});g.appendChild(tr)});
+  if(!(r.golden||[]).length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=4;td.style.textAlign="left";td.style.color="var(--mu)";td.textContent="Aún no hay Golden Ticket emitido.";tr.appendChild(td);g.appendChild(tr)}
+  drawPend();
+}
+const norm=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+function drawPend(){
+  const box=$("pend");box.textContent="";
+  const q=norm($("fq").value.trim());
+  if(!last||q.length<2){return}
+  const hit=(last.pendientes||[]).filter(x=>norm(x.nombre).includes(q)).slice(0,25);
+  if(!hit.length){const d=document.createElement("div");d.className="note";d.textContent="Sin coincidencias entre los que no entraron.";box.appendChild(d);return}
+  hit.forEach(x=>{
+    const d=document.createElement("div");d.className="pr";
+    const l=document.createElement("div");l.textContent=x.nombre;const s=document.createElement("small");s.textContent=x.rp?"RP "+x.rp:"Sin RP";l.appendChild(s);
+    const b=document.createElement("button");b.type="button";b.textContent="Sí entró";
+    b.onclick=async()=>{
+      if(!confirm("¿Marcar que "+x.nombre+" sí entró? Quedará anotado como corrección manual."))return;
+      b.disabled=true;
+      try{
+        if(demo){let all=JSON.parse(localStorage.getItem("ph_registros"))||[];const o=all.find(y=>y.codigo===x.codigo);if(o){o.estado="entró";o.hora_entrada=new Date().toISOString();o.marcado="manual";localStorage.setItem("ph_registros",JSON.stringify(all))}}
+        else{const r=await (await fetch(CONFIG.endpoint+"?action=corregir&code="+encodeURIComponent(x.codigo)+"&key="+encodeURIComponent(KEY))).json();if(!r.ok){$("msg").textContent=r.msg||"No se pudo corregir";b.disabled=false;return}}
+        $("fq").value="";load();
+      }catch(e){$("msg").textContent="Sin conexión. Intenta de nuevo.";b.disabled=false}
+    };
+    d.appendChild(l);d.appendChild(b);box.appendChild(d);
+  });
+}
+$("fq").oninput=drawPend;
+async function load(){
+  $("msg").textContent="Cargando…";
+  try{
+    let r;
+    if(demo)r=demoReport($("dia").value);
+    else r=await (await fetch(CONFIG.endpoint+"?action=report&noche="+encodeURIComponent($("dia").value)+"&key="+encodeURIComponent(KEY))).json();
+    if(!r.ok){$("msg").textContent=r.msg||"No se pudo cargar";if(r.msg==="Clave incorrecta"||r.msg==="Sin permiso"){try{localStorage.removeItem("ph_key_dueno")}catch(e){}KEY="";$("keybar").style.display="flex"}return}
+    render(r);
+  }catch(e){$("msg").textContent="Sin conexión. Intenta de nuevo."}
+}
+$("go").onclick=load;
+$("copy").onclick=async()=>{
+  if(!last)return;
+  const lines=["Penthouse · "+last.noche,"Registrados: "+last.total+" · Entraron: "+last.entraron+" ("+pct(last.entraron,last.total)+")"+(last.manual?" · Marcados a mano: "+last.manual:""),""].concat(last.rps.map(x=>x.rp+": "+x.ent+" entraron de "+x.reg+" registrados"));
+  try{await navigator.clipboard.writeText(lines.join("\n"));$("copy").textContent="Copiado"}catch(e){$("msg").textContent=lines.join(" | ")}
+  setTimeout(()=>{$("copy").textContent="Copiar resumen"},1500);
+};
+if(demo||KEY)load();
+})();
+</script>
+</body>
+</html>

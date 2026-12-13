@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Penthouse · Sorteo Golden Ticket</title>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--red:#CA0215;--bg:#070707;--card:#141414;--line:#2a2a2a;--mu:#9b9b9b;--gold:#e8c066}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:#fff;font-family:Montserrat,system-ui,sans-serif}
+.wrap{max-width:640px;margin:0 auto;padding:22px 18px 50px;text-align:center}
+h1{font-size:13px;letter-spacing:.2em;text-transform:uppercase;color:var(--gold);margin:0 0 4px}
+h2{font-size:30px;margin:0 0 18px}
+.bar{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;margin-bottom:14px}
+label{font-size:12px;color:var(--mu);font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+input[type=date],input[type=password],input[type=text]{background:var(--card);border:1.5px solid var(--line);border-radius:10px;padding:11px 12px;color:#fff;font:600 15px Montserrat,sans-serif;color-scheme:dark}
+button{border:0;border-radius:12px;padding:14px 22px;background:var(--red);color:#fff;font:800 14px Montserrat,sans-serif;letter-spacing:.08em;text-transform:uppercase;cursor:pointer}
+button.g{background:transparent;border:1.5px solid var(--line)}
+button[disabled]{opacity:.4}
+#stage{margin:18px 0;border-radius:20px;padding:34px 18px;background:linear-gradient(135deg,#2a1f05,#0f0b02);border:1px solid #5a4510;min-height:210px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px}
+#stage small{color:var(--gold);font-weight:800;letter-spacing:.3em;font-size:12px;text-transform:uppercase}
+#who{font-size:40px;font-weight:800;line-height:1.1;min-height:46px}
+#who.win{color:var(--gold)}
+#det{color:#d6d6d6;font-weight:600;font-size:15px;min-height:22px}
+#cnt{color:var(--mu);font-weight:600;font-size:14px;margin-bottom:6px}
+#msg{color:#ffb3ba;font-weight:600;font-size:14px;min-height:20px;margin:6px 0}
+.hist{text-align:left;margin-top:24px}
+.hist h3{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--mu);margin:0 0 8px}
+.hist div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:6px;font-size:14px;font-weight:600}
+#gold{display:none;margin:6px 0 4px;background:#1a1405;border:1px solid #5a4510;border-radius:16px;padding:16px;text-align:left}
+#gold h3{margin:0 0 8px;font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--gold)}
+#gold p{margin:0 0 10px;font-size:13.5px;color:#d6d6d6;line-height:1.5}
+#glink{width:100%;margin-bottom:10px;font-size:12px}
+.note{color:var(--mu);font-size:12px;line-height:1.5;margin-top:18px}
+.demo{font-size:11px;color:#e0a100;font-weight:700;letter-spacing:.1em;text-transform:uppercase;margin-bottom:10px}
+</style>
+<script src="config.js"></script>
+<script src="ph-supabase.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <h1>Penthouse</h1>
+  <h2>Sorteo del Golden Ticket</h2>
+  <div class="demo" id="demo" style="display:none">Modo demo: datos de este navegador</div>
+  <div class="bar" id="keybar" style="display:none"><input id="key" type="password" placeholder="Clave del dueño"><button id="keybtn">Entrar</button></div>
+  <div class="bar"><label for="d1">Desde</label><input type="date" id="d1"><label for="d2">Hasta</label><input type="date" id="d2"><button class="g" id="load">Cargar</button></div>
+  <div id="cnt"></div>
+  <div id="stage"><small>Golden Ticket</small><div id="who">—</div><div id="det"></div></div>
+  <div id="msg"></div>
+  <div id="gold"><h3>Pase dorado del ganador</h3><p id="gtxt"></p><input type="text" id="glink" readonly><div class="bar" style="margin:0"><button class="g" id="gcopy" type="button">Copiar link</button><button id="gwa" type="button">Enviar por WhatsApp</button></div></div>
+  <div class="bar"><input type="text" id="nota" placeholder="Nota del sorteo (opcional)" maxlength="100" style="min-width:230px"><button id="draw" disabled>Sortear</button></div>
+  <div class="hist" id="hist" style="display:none"><h3>Ganadores de esta sesión</h3><div id="hl"></div></div>
+  <p class="note">Participan solo las personas que se registraron y fueron escaneadas en la puerta dentro del rango de fechas. Cada persona cuenta una vez. Cada ganador queda anotado en la pestaña “Rifa” y se le emite su Golden Ticket (pestaña “Golden”), válido un año. Usa este sorteo solo con las bases publicadas y con el permiso que corresponda.</p>
+</div>
+<script>
+(function(){
+"use strict";
+const CONFIG={endpoint:(window.PH_CONFIG&&PH_CONFIG.url)?PH_CONFIG.url+"/ph":""};   // misma URL del Apps Script. Vacío = modo demo
+const $=id=>document.getElementById(id);
+const demo=!CONFIG.endpoint;
+const p2=n=>String(n).padStart(2,"0");
+const ymd=d=>d.getFullYear()+"-"+p2(d.getMonth()+1)+"-"+p2(d.getDate());
+const now=new Date(),ago=new Date(Date.now()-30*864e5);
+$("d1").value=ymd(ago);$("d2").value=ymd(now);
+let KEY="";try{KEY=localStorage.getItem("ph_key_dueno")||""}catch(e){}
+if(demo)$("demo").style.display="block";else if(!KEY)$("keybar").style.display="flex";
+$("keybtn").onclick=()=>{KEY=$("key").value.trim();try{localStorage.setItem("ph_key_dueno",KEY)}catch(e){}$("keybar").style.display="none";load()};
+let pool=[],busy=false;
+const rnd=n=>{const a=new Uint32Array(1),lim=Math.floor(4294967296/n)*n;let x;do{crypto.getRandomValues(a);x=a[0]}while(x>=lim);return x%n};
+async function load(){
+  $("msg").textContent="Cargando…";$("draw").disabled=true;
+  try{
+    let lista;
+    if(demo){
+      let all=[];try{all=JSON.parse(localStorage.getItem("ph_registros"))||[]}catch(e){}
+      lista=all.filter(x=>x.estado==="entró"&&x.noche>=$("d1").value&&x.noche<=$("d2").value).map(x=>({codigo:x.codigo,nombre:x.nombre,wa:x.wa,rp:x.rrpp,noche:x.noche}));
+    }else{
+      const r=await (await fetch(CONFIG.endpoint+"?action=participantes&desde="+$("d1").value+"&hasta="+$("d2").value+"&key="+encodeURIComponent(KEY))).json();
+      if(!r.ok){$("msg").textContent=r.msg||"No se pudo cargar";if(r.msg==="Clave incorrecta"||r.msg==="Sin permiso"){try{localStorage.removeItem("ph_key_dueno")}catch(e){}KEY="";$("keybar").style.display="flex"}return}
+      lista=r.lista;
+    }
+    const seen={};pool=[];
+    lista.forEach(x=>{const k=String(x.wa||x.codigo);if(!seen[k]){seen[k]=1;pool.push(x)}});   // una vez por persona
+    $("cnt").textContent=pool.length+(pool.length===1?" participante":" participantes");
+    $("msg").textContent=pool.length?"":"No hay participantes en ese rango.";
+    $("draw").disabled=!pool.length;
+  }catch(e){$("msg").textContent="Sin conexión. Intenta de nuevo."}
+}
+function showGold(g){
+  const url=new URL("oro.html?c="+encodeURIComponent(g.codigo)+"&n="+encodeURIComponent(g.nombre)+"&v="+g.vence,location.href).href;
+  $("gtxt").textContent="Golden Ticket emitido para "+g.nombre+", válido hasta "+g.vence.split("-").reverse().join("/")+". Mándale este link: es su pase personal con QR.";
+  $("glink").value=url;$("gold").style.display="block";
+  const wa=String(g.wa||"").replace(/\D/g,"").slice(-10);
+  const msg="¡Felicidades "+g.nombre+"! Ganaste el Golden Ticket de Penthouse: un año de acceso. Este es tu pase personal, guárdalo y muéstralo en la puerta: "+url;
+  $("gwa").onclick=()=>window.open("https://wa.me/52"+wa+"?text="+encodeURIComponent(msg),"_blank","noopener");
+  $("gcopy").onclick=async()=>{try{await navigator.clipboard.writeText(url);$("gcopy").textContent="Copiado"}catch(e){$("glink").select()}setTimeout(()=>{$("gcopy").textContent="Copiar link"},1500)};
+}
+$("load").onclick=load;
+$("draw").onclick=async()=>{
+  if(busy||!pool.length)return;busy=true;$("draw").disabled=true;
+  $("who").className="";$("det").textContent="";$("gold").style.display="none";
+  const win=pool[rnd(pool.length)];
+  const t0=Date.now();
+  await new Promise(res=>{const iv=setInterval(()=>{
+    $("who").textContent=pool[rnd(pool.length)].nombre;
+    if(Date.now()-t0>3800){clearInterval(iv);res()}},90)});
+  $("who").textContent=win.nombre;$("who").className="win";
+  $("det").textContent="WhatsApp ···"+String(win.wa).slice(-4)+(win.rp?" · RP "+win.rp:"")+" · asistió "+win.noche;
+  let ok=true,g=null;
+  if(demo){
+    const al="ABCDEFGHJKLMNPQRSTUVWXYZ23456789",b=new Uint8Array(5);crypto.getRandomValues(b);
+    const v=new Date(Date.now()+365*864e5);
+    g={codigo:"G"+Array.from(b,x=>al[x%al.length]).join(""),nombre:win.nombre,wa:String(win.wa),vence:ymd(v)};
+    let all=[];try{all=JSON.parse(localStorage.getItem("ph_golden"))||[]}catch(e){}
+    all.push({codigo:g.codigo,nombre:g.nombre,wa:g.wa,vence:g.vence,estado:"activo"});
+    try{localStorage.setItem("ph_golden",JSON.stringify(all))}catch(e){}
+  }else{
+    try{const r=await (await fetch(CONFIG.endpoint+"?action=ganador&code="+encodeURIComponent(win.codigo)+"&nota="+encodeURIComponent($("nota").value)+"&key="+encodeURIComponent(KEY))).json();ok=r.ok&&r.golden;g=r.golden}catch(e){ok=false}
+  }
+  if(!ok)$("msg").textContent="Ojo: no se pudo emitir el Golden Ticket en la hoja. Anótalo a mano y vuelve a intentarlo.";
+  else showGold(g);
+  $("hist").style.display="block";
+  const d=document.createElement("div");d.textContent=new Date().toLocaleString("es-MX")+" · "+win.nombre+" · ···"+String(win.wa).slice(-4);$("hl").prepend(d);
+  busy=false;$("draw").disabled=false;
+};
+if(demo||KEY)load();
+})();
+</script>
+</body>
+</html>
