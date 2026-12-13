@@ -3,107 +3,290 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Penthouse · Sitio (propuesta)</title>
-<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800&display=swap" rel="stylesheet">
+<title>Penthouse · La noche empieza antes</title>
+<meta name="description" content="Penthouse: regístrate antes, recibe tu QR y entra más rápido. Botellas infinitas, bandas, fiestas temáticas y el Golden Ticket.">
+<meta name="theme-color" content="#070707">
+<link rel="preload" href="phfont-PenthouseDisplay-UltraBold.otf" as="font" type="font/otf" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{--red:#CA0215;--bg:#070707;--card:#141414;--line:#2a2a2a;--mu:#a5a5a5;--gold:#e8c066}
+@font-face{font-family:PH;src:url(phfont-PenthouseDisplay-Regular.otf);font-weight:400;font-display:swap}
+@font-face{font-family:PH;src:url(phfont-PenthouseDisplay-Bold.otf);font-weight:700;font-display:swap}
+@font-face{font-family:PH;src:url(phfont-PenthouseDisplay-UltraBold.otf);font-weight:700;font-display:swap}
+:root{--red:#CA0215;--ink:#070707;--ink2:#101010;--line:#262626;--mu:#a9a9a9;--paper:#efe8dc;--gold:#e8c066;--pad:clamp(18px,5vw,64px)}
 *{box-sizing:border-box}
-html{scroll-behavior:smooth}
-body{margin:0;background:var(--bg);color:#fff;font-family:Montserrat,system-ui,sans-serif;padding-bottom:env(safe-area-inset-bottom)}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--ink);color:#fff;font-family:Montserrat,system-ui,sans-serif;line-height:1.55;overflow-x:hidden}
+img{max-width:100%;display:block}
 a{color:inherit}
-.prop{background:#2a1f00;color:#ffd27a;text-align:center;font-size:11.5px;font-weight:700;letter-spacing:.08em;padding:8px 12px}
-header{position:sticky;top:0;z-index:5;background:#070707ee;backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
-.bar{max-width:1080px;margin:0 auto;display:flex;align-items:center;justify-content:center;padding:10px 16px}
-.bar img{width:min(230px,52vw);height:auto;display:block}
-nav{display:none}
-.wrap{max-width:1080px;margin:0 auto;padding:0 18px}
-.hero{text-align:center;padding:44px 0 30px}
-.hero img{width:min(420px,80vw);height:auto;display:block;margin:0 auto 22px}
-.hero h1{font-size:clamp(26px,6.5vw,52px);line-height:1.08;margin:0 0 14px;font-weight:800}
+.disp{font-family:PH,Impact,sans-serif;text-transform:uppercase;font-weight:700;letter-spacing:.01em;line-height:.92}
+.eyebrow{font:700 12px Montserrat,sans-serif;letter-spacing:.28em;text-transform:uppercase;color:var(--red)}
+.hero .eyebrow{color:#fff;display:flex;align-items:center;gap:12px}.hero .eyebrow:before{content:"";width:34px;height:3px;background:var(--red)}
+.wrap{max-width:1280px;margin:0 auto;padding:0 var(--pad)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:56px;padding:0 30px;border-radius:999px;background:var(--red);color:#fff;text-decoration:none;font:700 13px Montserrat,sans-serif;letter-spacing:.16em;text-transform:uppercase;transition:transform .25s,box-shadow .25s,background .25s;border:0;cursor:pointer}
+.btn:hover{transform:translateY(-2px);box-shadow:0 12px 34px #ca021566}
+.btn.o{background:transparent;border:1.5px solid #ffffff55}.btn.o:hover{background:#fff;color:#000;box-shadow:none}
+.btn.gold{background:var(--gold);color:#1c1300}
+/* NAV */
+nav.top{position:fixed;inset:0 0 auto 0;z-index:50;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:14px var(--pad);transition:background .3s,padding .3s}
+nav.top.s{background:#070707e6;backdrop-filter:blur(14px);padding-top:10px;padding-bottom:10px;border-bottom:1px solid var(--line)}
+nav.top .logo img{width:clamp(130px,30vw,190px);height:auto}
+.links{display:none;gap:30px}.links a{text-decoration:none;font:700 12px Montserrat;letter-spacing:.18em;text-transform:uppercase;color:#e9e9e9;opacity:.85}.links a:hover{opacity:1;color:#fff}
+.right{display:flex;justify-content:flex-end;gap:10px;align-items:center}
+.pill{display:none;text-decoration:none;font:700 11px Montserrat;letter-spacing:.16em;text-transform:uppercase;border:1.5px solid #ffffff44;border-radius:999px;padding:11px 18px}
+.pill.r{background:var(--red);border-color:var(--red)}
+.burger{justify-self:start;width:46px;height:46px;border-radius:50%;border:1.5px solid #ffffff44;background:#0008;display:grid;place-items:center;cursor:pointer;padding:0}
+.burger i{display:block;width:18px;height:2px;background:#fff;box-shadow:0 6px 0 #fff,0 -6px 0 #fff}
+.menu{position:fixed;inset:0;z-index:60;background:#070707f5;backdrop-filter:blur(10px);display:none;flex-direction:column;justify-content:center;align-items:center;gap:6px}
+.menu.on{display:flex}
+.menu a{font-family:PH;font-weight:700;font-size:clamp(40px,12vw,72px);text-transform:uppercase;text-decoration:none;line-height:1.1}
+.menu a.x{position:absolute;top:18px;right:18px;font:700 14px Montserrat;letter-spacing:.2em;border:1.5px solid #fff5;border-radius:999px;padding:12px 18px}
+.menu a.st{color:var(--red)}
+/* HERO */
+.hero{position:relative;min-height:100svh;display:flex;align-items:flex-end;overflow:hidden;isolation:isolate}
+.hero .bg{position:absolute;inset:-6% 0 -6% 0;z-index:-2;display:grid;grid-template-columns:1fr}
+.hero .bg img{width:100%;height:100%;object-fit:cover;object-position:50% 35%;filter:saturate(1.1) contrast(1.05)}
+.hero .bg img:nth-child(n+2){display:none}
+.hero:after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,#070707cc 0,#07070700 26%,#07070766 55%,#070707 100%),radial-gradient(90% 60% at 10% 100%,#ca021555,transparent 60%)}
+.hero .in{padding:110px var(--pad) 40px;width:100%;max-width:1280px;margin:0 auto}
+.hero h1{margin:14px 0 22px;font-size:clamp(60px,min(21vw,15vh),200px)}
 .hero h1 em{font-style:normal;color:var(--red)}
-.hero p{color:var(--mu);font-size:clamp(15px,3.6vw,18px);line-height:1.55;max-width:560px;margin:0 auto 24px}
-.btns{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
-.btn{display:inline-flex;align-items:center;justify-content:center;min-height:54px;padding:0 26px;border-radius:14px;background:var(--red);color:#fff;text-decoration:none;font:800 14px Montserrat,sans-serif;letter-spacing:.1em;text-transform:uppercase;width:100%;max-width:340px}
-.btn.g{background:transparent;border:1.5px solid #3a3a3a}
-.gt{margin:26px auto 0;max-width:640px;background:linear-gradient(135deg,#2a2208,#17130a);border:1px solid #5b4a14;border-radius:18px;padding:18px 20px;text-align:left}
-.gt b{color:var(--gold);letter-spacing:.14em;font-size:12px;text-transform:uppercase}
-.gt p{margin:6px 0 0;color:#e6d9ae;font-size:15px;line-height:1.5}
-section{padding:34px 0}
-h2{font-size:12px;letter-spacing:.22em;text-transform:uppercase;color:var(--red);margin:0 0 14px}
-.grid{display:grid;grid-template-columns:1fr;gap:12px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
-.card h3{margin:0 0 6px;font-size:19px}
-.card p{margin:0;color:var(--mu);font-size:14.5px;line-height:1.5}
-.card .tag{display:inline-block;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#ffd27a;margin-bottom:8px}
-.steps{counter-reset:s;display:grid;gap:12px}
-.step{display:flex;gap:14px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
-.step:before{counter-increment:s;content:counter(s);flex:none;width:34px;height:34px;border-radius:50%;background:var(--red);display:grid;place-items:center;font-weight:800}
-.step b{display:block;margin-bottom:2px}.step span{color:var(--mu);font-size:14px;line-height:1.45}
-.staff{background:linear-gradient(180deg,#120508,#0b0b0b);border:1px solid #3a1118;border-radius:20px;padding:22px}
-.roles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0 18px}
-.roles div{background:#0d0d0d;border:1px solid var(--line);border-radius:12px;padding:12px;font-size:13px;color:var(--mu);line-height:1.4}
-.roles b{display:block;color:#fff;font-size:14px;margin-bottom:2px}
-footer{border-top:1px solid var(--line);margin-top:30px;padding:26px 18px 40px;text-align:center;color:var(--mu);font-size:13px}
-footer a{color:#fff;font-weight:700}
+.hero p{max-width:520px;color:#e2e2e2;font-size:clamp(15px,3.8vw,18px);margin:0 0 28px}
+.hero .cta{display:flex;gap:12px;flex-wrap:wrap}
+.hero .cta .btn{flex:1 1 220px}
+.scroll{position:absolute;right:var(--pad);bottom:28px;font:700 10px Montserrat;letter-spacing:.3em;writing-mode:vertical-rl;color:#fff9;display:none}
+/* MARQUEE */
+.mq{background:var(--red);overflow:hidden;border-block:1px solid #ff4a5a55;white-space:nowrap}
+.mq div{display:inline-block;padding:15px 0;animation:mq 32s linear infinite;font-family:PH;font-weight:700;font-size:clamp(20px,4.5vw,32px);text-transform:uppercase;letter-spacing:.04em}
+.mq span{margin:0 26px}.mq b{font-weight:700;opacity:.55}
+@keyframes mq{to{transform:translateX(-50%)}}
+/* NEXT */
+section{padding:clamp(60px,10vw,130px) 0;position:relative}
+.next .g{display:grid;gap:36px;align-items:center}
+.next .fly{position:relative;max-width:420px;margin:0 auto;transform:rotate(-2deg);box-shadow:0 40px 90px #000a,0 0 120px #ca02153a}
+.next .fly img{border-radius:6px;width:100%;height:auto}
+.next h2{font-size:clamp(46px,12vw,120px);margin:10px 0 16px}
+.date{display:flex;align-items:baseline;gap:14px;font-family:PH;font-weight:700;text-transform:uppercase;color:var(--red);font-size:clamp(34px,8vw,64px);line-height:1}
+.date small{font:700 12px Montserrat;letter-spacing:.2em;color:#fff;opacity:.8}
+.next p{color:#d6d6d6;max-width:520px;font-size:16.5px}
+.cd{display:flex;gap:10px;margin:22px 0 26px}
+.cd div{min-width:78px;border:1px solid var(--line);border-radius:14px;padding:12px 10px;text-align:center;background:#0d0d0d}
+.cd b{display:block;font-family:PH;font-weight:700;font-size:38px;line-height:1}
+.cd span{font:600 10px Montserrat;letter-spacing:.2em;text-transform:uppercase;color:var(--mu)}
+.fine{font-size:11.5px;color:var(--mu);margin-top:14px;letter-spacing:.04em}
+/* SEMANA */
+.week{background:var(--paper);color:#111}
+.week .eyebrow{color:var(--red)}
+.week h2{font-size:clamp(44px,10vw,110px);margin:10px 0 34px}
+.days{display:grid;gap:0;border-top:2px solid #111}
+.day{display:grid;grid-template-columns:auto 1fr;gap:6px 22px;padding:26px 0;border-bottom:1px solid #11111833;align-items:start}
+.day .n{font-family:PH;font-weight:700;font-size:clamp(46px,9vw,90px);color:var(--red);line-height:.85;grid-row:span 2}
+.day h3{font-family:PH;font-weight:700;text-transform:uppercase;font-size:clamp(28px,6vw,52px);margin:0;line-height:1}
+.day p{margin:0;color:#3a3a3a;font-size:15.5px;max-width:560px}
+/* FLYERS */
+.fls{padding-bottom:clamp(40px,7vw,90px)}
+.fh{display:flex;justify-content:space-between;align-items:end;gap:20px;margin-bottom:28px}
+.fh h2{font-size:clamp(40px,9vw,96px);margin:8px 0 0}
+.arrows{display:none;gap:10px}.arrows button{width:54px;height:54px;border-radius:50%;border:1.5px solid #ffffff44;background:none;color:#fff;font-size:20px;cursor:pointer}.arrows button:hover{background:#fff;color:#000}
+.rail{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;padding:6px var(--pad) 26px;scrollbar-width:none}
+.rail::-webkit-scrollbar{display:none}
+.fl{margin:0;flex:0 0 min(68vw,300px);scroll-snap-align:center;border-radius:10px;overflow:hidden;background:#111;box-shadow:0 20px 50px #000a}
+.fl img{width:100%;height:auto;aspect-ratio:9/16;object-fit:cover}
+/* ACCESO */
+.acc .g{display:grid;gap:34px}
+.acc h2{font-size:clamp(46px,11vw,120px);margin:10px 0 20px}
+.steps{display:grid;gap:12px;margin:24px 0}
+.step{display:flex;gap:16px;align-items:flex-start;padding:16px 18px;border:1px solid var(--line);border-radius:16px;background:#0d0d0d}
+.step i{flex:none;width:36px;height:36px;border-radius:50%;background:var(--red);display:grid;place-items:center;font:800 15px Montserrat;font-style:normal}
+.step b{display:block}.step span{color:var(--mu);font-size:14.5px}
+.gt{position:relative;border-radius:26px;padding:clamp(24px,4vw,44px);background:radial-gradient(120% 90% at 0 0,#3b2f0b,#14110a 60%);border:1px solid #6b571a;overflow:hidden}
+.gt:before{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 40%,#e8c06622 50%,transparent 60%);transform:translateX(-100%);animation:sh 5s ease-in-out infinite}
+@keyframes sh{60%,100%{transform:translateX(100%)}}
+.gt .eyebrow{color:var(--gold)}
+.gt h3{font-family:PH;font-weight:700;text-transform:uppercase;font-size:clamp(44px,9vw,84px);line-height:.92;margin:12px 0 14px;color:var(--gold)}
+.gt p{color:#ecdfb4;max-width:440px}
+.gt ul{margin:16px 0 24px;padding:0;list-style:none;display:grid;gap:8px;color:#f3e7bd;font-size:14.5px}
+.gt li:before{content:"✦ ";color:var(--gold)}
+/* GALERIA */
+.gal h2{font-size:clamp(40px,9vw,96px);margin:8px 0 26px}
+.mas{columns:2;column-gap:10px}
+.ph{display:block;break-inside:avoid;margin:0 0 10px;border-radius:12px;overflow:hidden;position:relative;background:#111}
+.ph img{width:100%;height:auto;transition:transform .8s cubic-bezier(.2,.7,.2,1)}
+.ph:hover img{transform:scale(1.05)}
+.lb{position:fixed;inset:0;z-index:80;background:#000e;display:none;align-items:center;justify-content:center;padding:20px;cursor:zoom-out}
+.lb.on{display:flex}.lb img{max-height:92vh;max-width:94vw;border-radius:8px}
+/* RESERVA */
+.res{padding:0}
+.res .box{position:relative;min-height:70svh;display:flex;align-items:center;overflow:hidden;isolation:isolate}
+.res .box img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 40%;z-index:-2}
+.res .box:after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#070707f2 0,#070707aa 55%,#07070744)}
+.res h2{font-size:clamp(46px,12vw,130px);margin:10px 0 16px}
+.res p{max-width:480px;color:#e5e5e5;margin:0 0 26px}
+/* FOOTER */
+footer{border-top:1px solid var(--line);padding:clamp(50px,8vw,100px) 0 40px;text-align:center}
+footer .big{width:min(760px,86vw);margin:0 auto 36px}
+.fn{display:flex;flex-wrap:wrap;gap:12px 28px;justify-content:center;margin-bottom:34px}
+.fn a{text-decoration:none;font:700 12px Montserrat;letter-spacing:.2em;text-transform:uppercase;color:#ddd}
+.staff{max-width:760px;margin:0 auto 34px;border:1px solid #3a1118;background:linear-gradient(180deg,#14070a,#0c0c0c);border-radius:20px;padding:22px;text-align:left}
+.staff b{font-family:PH;font-weight:700;text-transform:uppercase;font-size:26px}
+.staff p{margin:6px 0 16px;color:var(--mu);font-size:14px}
+.roles{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px}
+.roles div{border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:12.5px;color:var(--mu)}
+.roles strong{display:block;color:#fff;font-size:13px}
+.legal{font-size:11.5px;color:#777;letter-spacing:.06em}
+/* REVEAL */
+.reveal{opacity:0;transform:translateY(26px);transition:opacity .9s cubic-bezier(.2,.7,.2,1),transform .9s cubic-bezier(.2,.7,.2,1)}
+.reveal.in{opacity:1;transform:none}
+.nojs .reveal{opacity:1;transform:none}
+@media(prefers-reduced-motion:reduce){.reveal{opacity:1;transform:none;transition:none}.mq div,.gt:before{animation:none}html{scroll-behavior:auto}}
+/* DESKTOP */
 @media(min-width:900px){
-  .bar{justify-content:space-between}.bar img{width:200px}
-  nav{display:flex;gap:26px}nav a{text-decoration:none;font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#ddd}
-  nav a.st{color:#fff;border:1.5px solid var(--red);border-radius:999px;padding:8px 16px}
-  .hero{padding:80px 0 50px}.grid{grid-template-columns:repeat(3,1fr)}.steps{grid-template-columns:repeat(3,1fr)}.roles{grid-template-columns:repeat(4,1fr)}
-  .btn{width:auto}.staff{padding:34px}
+  nav.top{grid-template-columns:1fr auto 1fr}
+  .burger{display:none}.links{display:flex}.pill{display:inline-block}
+  .hero .bg{grid-template-columns:1fr 1fr 1fr;gap:6px}
+  .hero .bg img:nth-child(n+2){display:block}
+  .hero .bg img:nth-child(2){transform:translateY(8%)}.hero .bg img:nth-child(3){transform:translateY(-6%)}
+  .hero .in{padding-bottom:56px}.hero h1{font-size:clamp(110px,min(14vw,19vh),230px)}
+  .hero .cta .btn{flex:0 0 auto}
+  .scroll{display:block}
+  .next .g{grid-template-columns:.9fr 1.1fr;gap:80px}
+  .day{grid-template-columns:140px 1fr 1.3fr;align-items:center;padding:34px 0}.day .n{grid-row:auto}
+  .arrows{display:flex}.rail{padding-left:max(var(--pad),calc((100vw - 1280px)/2 + var(--pad)))}.fl{flex-basis:300px}
+  .acc .g{grid-template-columns:1fr 1fr;gap:70px;align-items:center}
+  .mas{columns:4;column-gap:14px}.ph{margin-bottom:14px}
+  .roles{grid-template-columns:repeat(4,1fr)}
 }
 </style>
 </head>
-<body>
-<div class="prop">PROPUESTA DE DISEÑO · el contenido de ejemplo se cambia después</div>
-<header><div class="bar"><img src="logo.png" alt="Penthouse"><nav><a href="#acceso">Acceso rápido</a><a href="#semana">Esta semana</a><a href="#reservas">Reservas</a><a class="st" href="panel.html">Staff</a></nav></div></header>
-
-<div class="wrap">
-<div class="hero">
-  <img src="logo.png" alt="Penthouse">
-  <h1>Regístrate antes. <em>Entra más rápido.</em></h1>
-  <p>Haz tu pre-registro desde tu celular, recibe tu QR personal y muéstralo en la puerta.</p>
-  <div class="btns"><a class="btn" href="index.html?src=sitio">Quiero mi acceso rápido</a><a class="btn g" href="#reservas">Reservar mesa</a></div>
-  <div class="gt"><b>Golden Ticket</b><p>Regístrate y participa en el sorteo: 1 año de barra libre. La mesa es de mínimo 4 personas; el ganador entra gratis y los otros 3 pagan.</p></div>
+<body class="nojs">
+<nav class="top" id="nav">
+  <button class="burger" id="bg" aria-label="Menú"><i></i></button>
+  <div class="links"><a href="#proxima">Próxima noche</a><a href="#semana">Cada semana</a><a href="#acceso">Acceso rápido</a><a href="#galeria">Galería</a></div>
+  <a class="logo" href="#top" aria-label="Penthouse" style="justify-self:center;grid-column:2;grid-row:1"><img src="logo.png" alt="Penthouse" width="700" height="233"></a>
+  <div class="right" style="grid-column:3;grid-row:1"><a class="pill" href="panel.html">Staff</a><a class="pill r" href="index.html?src=sitio">Acceso rápido</a></div>
+</nav>
+<div class="menu" id="menu">
+  <a class="x" href="#" id="mx">Cerrar ✕</a>
+  <a href="#proxima">Próxima noche</a><a href="#semana">Cada semana</a><a href="#acceso">Acceso rápido</a><a href="#galeria">Galería</a><a href="#reservas">Reservas</a><a class="st" href="panel.html">Staff</a>
 </div>
 
-<section id="acceso">
-  <h2>Cómo funciona</h2>
-  <div class="steps">
-    <div class="step"><div><b>Te registras</b><span>Nombre y WhatsApp. Toma menos de un minuto.</span></div></div>
-    <div class="step"><div><b>Recibes tu QR</b><span>Es personal; queda guardado en tu celular.</span></div></div>
-    <div class="step"><div><b>Lo muestras en la puerta</b><span>Al escanearlo entras al sorteo de esa noche.</span></div></div>
+<header class="hero" id="top">
+  <div class="bg" aria-hidden="true"><img src="ph-hero.jpg" alt=""><img src="ph-p6.jpg" alt=""><img src="ph-p2.jpg" alt=""></div>
+  <div class="in">
+    <div class="eyebrow">13 años de Penthouse</div>
+    <h1 class="disp">La noche<br>empieza <em>antes.</em></h1>
+    <p>Regístrate desde tu celular, recibe tu QR personal y entra más rápido. Además, cada registro cuenta para el sorteo del Golden Ticket.</p>
+    <div class="cta"><a class="btn" href="index.html?src=sitio">Quiero mi acceso rápido</a><a class="btn o" href="#proxima">Ver próxima noche</a></div>
   </div>
-</section>
+  <div class="scroll">SCROLL</div>
+</header>
 
-<section id="semana">
-  <h2>Esta semana</h2>
-  <div class="grid">
-    <div class="card"><span class="tag">Ejemplo</span><h3>Jueves</h3><p>Barra libre. Pulsera para quienes se registraron y la compraron.</p></div>
-    <div class="card"><span class="tag">Ejemplo</span><h3>Viernes</h3><p>Aquí va el tema o flyer de la noche, desde el panel.</p></div>
-    <div class="card"><span class="tag">Ejemplo</span><h3>Sábado</h3><p>Aquí va el tema o flyer de la noche, desde el panel.</p></div>
-  </div>
-</section>
+<div class="mq" aria-hidden="true"><div><span>Botellas infinitas</span><b>✦</b><span>Acceso rápido</span><b>✦</b><span>Golden Ticket</span><b>✦</b><span>13 años de Penthouse</span><b>✦</b><span>Botellas infinitas</span><b>✦</b><span>Acceso rápido</span><b>✦</b><span>Golden Ticket</span><b>✦</b><span>13 años de Penthouse</span><b>✦</b></div></div>
 
-<section id="reservas">
-  <h2>Reservas</h2>
-  <div class="card"><h3>Reserva tu mesa</h3><p>Tu reserva genera un ticket ligado a tu registro, y en la puerta ya saben a qué mesa vas.</p>
-  <div class="btns" style="margin-top:14px;justify-content:flex-start"><a class="btn" href="index.html?src=reserva">Registrarme y reservar</a></div></div>
-</section>
-
-<section id="staff">
-  <h2>Acceso del personal</h2>
-  <div class="staff">
-    <p style="margin:0;font-size:15px;line-height:1.55;color:#ddd">Zona privada del equipo. Cada persona entra con su usuario y PIN, y ve solo lo que le toca.</p>
-    <div class="roles">
-      <div><b>Administrador</b>Equipo, bitácora y todo lo demás.</div>
-      <div><b>Gerente</b>Reporte, clientes, reservas y sorteo.</div>
-      <div><b>Hostess</b>Puerta, reservas y croquis.</div>
-      <div><b>RP</b>Su link, sus registrados y sus entradas.</div>
+<section class="next" id="proxima">
+  <div class="wrap g">
+    <div class="fly reveal"><img src="ph-f_perreo.jpg" alt="Flyer Os pido perreo, jueves 17 de diciembre" width="760" height="1351"></div>
+    <div class="reveal">
+      <div class="eyebrow">Próxima noche</div>
+      <div class="date" style="margin-top:12px">Jue 17 <small>DICIEMBRE</small></div>
+      <h2 class="disp">Os pido<br>perreo</h2>
+      <p>Botellas infinitas y rifa de una Dyson para las primeras 300 mujeres que compren su preventa.</p>
+      <div class="cd" id="cd" aria-live="off"><div><b id="cd1">--</b><span>días</span></div><div><b id="cd2">--</b><span>horas</span></div><div><b id="cd3">--</b><span>min</span></div></div>
+      <div style="display:flex;gap:12px;flex-wrap:wrap"><a class="btn" href="index.html?src=sitio">Pre-regístrate</a><a class="btn o" href="#reservas">Reservar mesa</a></div>
+      <div class="fine">Aplican restricciones. +18.</div>
     </div>
-    <div class="btns" style="justify-content:flex-start"><a class="btn" href="panel.html">Entrar como staff</a></div>
   </div>
 </section>
-</div>
-<footer>Penthouse · <a href="panel.html">Staff</a></footer>
+
+<section class="week" id="semana">
+  <div class="wrap">
+    <div class="eyebrow reveal">Cada semana</div>
+    <h2 class="disp reveal">Tres noches.<br>Un solo lugar.</h2>
+    <div class="days">
+      <div class="day reveal"><div class="n">01</div><h3>Jueves</h3><p>Botellas infinitas. Preventa en pulsera y jarras para la mesa.</p></div>
+      <div class="day reveal"><div class="n">02</div><h3>Viernes</h3><p>Bandas en vivo, shows y fiestas temáticas. Grupo de 4 niñas o más: botella gratis.</p></div>
+      <div class="day reveal"><div class="n">03</div><h3>Sábado</h3><p>Cumpleaños con kit cumpleañero y promos de temporada. Cuéntanos tu fecha y la celebramos.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="fls" id="flyers">
+  <div class="wrap fh"><div><div class="eyebrow">Lo que ya pasó</div><h2 class="disp">Noches con tema</h2></div><div class="arrows"><button id="pv" aria-label="Anterior">←</button><button id="nx" aria-label="Siguiente">→</button></div></div>
+  <div class="rail" id="rail"><figure class="fl reveal"><img src="ph-f_perreo.jpg" alt="Flyer Os pido perreo" loading="lazy" width="760" height="1351"></figure><figure class="fl reveal"><img src="ph-f_posada.jpg" alt="Flyer Posada navideña" loading="lazy" width="760" height="1351"></figure><figure class="fl reveal"><img src="ph-f_duende.jpg" alt="Flyer El Duende" loading="lazy" width="760" height="1351"></figure><figure class="fl reveal"><img src="ph-f_homealone.jpg" alt="Flyer Home Alone Party" loading="lazy" width="760" height="1351"></figure><figure class="fl reveal"><img src="ph-f_lluvia.jpg" alt="Flyer Lluvia de botellas" loading="lazy" width="760" height="1351"></figure><figure class="fl reveal"><img src="ph-f_pink.jpg" alt="Flyer Pink Rodeo" loading="lazy" width="760" height="1351"></figure><figure class="fl reveal"><img src="ph-f_guadalupe.jpg" alt="Flyer Guadalupe–Reyes" loading="lazy" width="760" height="1351"></figure><figure class="fl reveal"><img src="ph-f_perlas.jpg" alt="Flyer 200 Perlas Negras" loading="lazy" width="760" height="1351"></figure><figure class="fl reveal"><img src="ph-f_aniv.jpg" alt="Flyer 13 Aniversario" loading="lazy" width="760" height="1351"></figure></div>
+</section>
+
+<section class="acc" id="acceso">
+  <div class="wrap g">
+    <div class="reveal">
+      <div class="eyebrow">Acceso rápido</div>
+      <h2 class="disp">Entra<br>sin filas.</h2>
+      <div class="steps">
+        <div class="step"><i>1</i><div><b>Te registras</b><span>Nombre y WhatsApp. Menos de un minuto.</span></div></div>
+        <div class="step"><i>2</i><div><b>Recibes tu QR personal</b><span>Se queda guardado en tu celular.</span></div></div>
+        <div class="step"><i>3</i><div><b>Lo muestras en la puerta</b><span>Al escanearlo activas tu participación de esa noche.</span></div></div>
+      </div>
+      <a class="btn" href="index.html?src=sitio">Registrarme ahora</a>
+    </div>
+    <div class="gt reveal">
+      <div class="eyebrow">El gancho</div>
+      <h3>Golden<br>Ticket</h3>
+      <p>Un año de barra libre para el ganador del sorteo.</p>
+      <ul><li>Participas al registrarte y pasar por la puerta con tu QR</li><li>Mesa de mínimo 4 personas</li><li>El ganador entra gratis; las otras 3 personas pagan</li></ul>
+      <a class="btn gold" href="index.html?src=sitio">Quiero participar</a>
+    </div>
+  </div>
+</section>
+
+<section class="gal" id="galeria">
+  <div class="wrap"><div class="eyebrow reveal">Galería</div><h2 class="disp reveal">Así se vive</h2>
+  <div class="mas"><a class="ph reveal" href="ph-p1.jpg" data-lb><img src="ph-p1.jpg" alt="Noche en Penthouse" loading="lazy"></a><a class="ph reveal" href="ph-p2.jpg" data-lb><img src="ph-p2.jpg" alt="Noche en Penthouse" loading="lazy"></a><a class="ph reveal" href="ph-p3.jpg" data-lb><img src="ph-p3.jpg" alt="Noche en Penthouse" loading="lazy"></a><a class="ph reveal" href="ph-p4.jpg" data-lb><img src="ph-p4.jpg" alt="Noche en Penthouse" loading="lazy"></a><a class="ph reveal" href="ph-p5.jpg" data-lb><img src="ph-p5.jpg" alt="Noche en Penthouse" loading="lazy"></a><a class="ph reveal" href="ph-p6.jpg" data-lb><img src="ph-p6.jpg" alt="Noche en Penthouse" loading="lazy"></a><a class="ph reveal" href="ph-p7.jpg" data-lb><img src="ph-p7.jpg" alt="Noche en Penthouse" loading="lazy"></a><a class="ph reveal" href="ph-p8.jpg" data-lb><img src="ph-p8.jpg" alt="Noche en Penthouse" loading="lazy"></a><a class="ph reveal" href="ph-p9.jpg" data-lb><img src="ph-p9.jpg" alt="Noche en Penthouse" loading="lazy"></a><a class="ph reveal" href="ph-p10.jpg" data-lb><img src="ph-p10.jpg" alt="Noche en Penthouse" loading="lazy"></a></div></div>
+</section>
+
+<section class="res" id="reservas">
+  <div class="box"><img src="ph-p4.jpg" alt="" loading="lazy">
+    <div class="wrap reveal"><div class="eyebrow">Reservas</div><h2 class="disp">Tu mesa,<br>lista.</h2>
+    <p>Tu reservación genera un ticket ligado a tu registro. En la puerta ya saben quién eres y a qué mesa vas.</p>
+    <a class="btn" href="index.html?src=reserva">Registrarme y reservar</a></div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <img class="big" src="logo.png" alt="Penthouse" width="700" height="233" loading="lazy">
+    <div class="fn"><a href="#proxima">Próxima noche</a><a href="#semana">Cada semana</a><a href="#acceso">Acceso rápido</a><a href="#galeria">Galería</a><a href="#reservas">Reservas</a></div>
+    <div class="staff" id="staff">
+      <b>Acceso del equipo</b>
+      <p>Zona privada. Cada persona entra con su usuario y PIN y ve solo lo que le toca.</p>
+      <div class="roles"><div><strong>Administrador</strong>Equipo y bitácora</div><div><strong>Gerente</strong>Reporte, clientes y reservas</div><div><strong>Hostess</strong>Puerta, reservas y croquis</div><div><strong>RP</strong>Su link y sus entradas</div></div>
+      <a class="btn" href="panel.html">Entrar como staff</a>
+    </div>
+    <div class="legal">+18 · Consume con responsabilidad · Aplican restricciones</div>
+  </div>
+</footer>
+<div class="lb" id="lb"><img alt=""></div>
+
+<script>
+(function(){
+document.body.classList.remove("nojs");
+var $=function(i){return document.getElementById(i)};
+var nav=$("nav");function sc(){nav.classList.toggle("s",scrollY>40)}sc();addEventListener("scroll",sc,{passive:true});
+$("bg").onclick=function(){$("menu").classList.add("on")};
+function cm(){$("menu").classList.remove("on")}$("mx").onclick=function(e){e.preventDefault();cm()};
+document.querySelectorAll("#menu a").forEach(function(a){a.addEventListener("click",cm)});
+var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add("in");io.unobserve(e.target)}})},{threshold:.12});
+document.querySelectorAll(".reveal").forEach(function(el){io.observe(el)});
+/* cuenta regresiva al jueves 17 de diciembre */
+function cd(){var t=new Date(new Date().getFullYear()+"-12-17T22:00:00-06:00")-new Date();if(t<0)t=0;
+  $("cd1").textContent=Math.floor(t/864e5);$("cd2").textContent=Math.floor(t%864e5/36e5);$("cd3").textContent=Math.floor(t%36e5/6e4)}
+cd();setInterval(cd,30000);
+/* carrusel */
+var r=$("rail");function mv(d){r.scrollBy({left:d*320,behavior:"smooth"})}$("pv").onclick=function(){mv(-1)};$("nx").onclick=function(){mv(1)};
+/* parallax suave del hero (solo escritorio) */
+var imgs=document.querySelectorAll(".hero .bg img"),mm=matchMedia("(min-width:900px) and (prefers-reduced-motion:no-preference)");
+if(mm.matches){var tk=0;addEventListener("scroll",function(){if(tk)return;tk=requestAnimationFrame(function(){tk=0;var y=Math.min(scrollY,900);
+  imgs[0].style.transform="translateY("+y*.08+"px)";imgs[1].style.transform="translateY("+(8+y*.03)+"%)";imgs[2].style.transform="translateY("+(-6-y*.02)+"%)"})},{passive:true})}
+/* visor de fotos */
+var lb=$("lb");document.querySelectorAll("[data-lb]").forEach(function(a){a.addEventListener("click",function(e){e.preventDefault();lb.firstChild&&(lb.querySelector("img").src=a.href);lb.classList.add("on")})});
+lb.onclick=function(){lb.classList.remove("on")};addEventListener("keydown",function(e){if(e.key==="Escape"){lb.classList.remove("on");cm()}});
+})();
+</script>
 </body></html>
