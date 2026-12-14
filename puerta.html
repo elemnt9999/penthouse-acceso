@@ -58,6 +58,7 @@ button:focus-visible,a:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .demo{font-size:12px;text-align:center;color:var(--warn);font-weight:700;margin-top:10px}
 #ll{max-height:46vh;overflow:auto;display:grid;gap:6px}
 .it{display:flex;justify-content:space-between;gap:10px;align-items:center;background:#0d0d0d;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-weight:700;font-size:15px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px}.chips button{flex:none;min-height:36px;padding:0 12px;font-size:12px;margin:0;border-radius:999px;background:#161616;border:1px solid var(--line);color:#ddd}.chips button.on{background:var(--red);border-color:var(--red);color:#fff}
 .it small{display:block;color:var(--mu);font-weight:600;font-size:12px}
 .tag{flex:none;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;border-radius:999px;padding:5px 10px;background:#2b2b2b;color:#ccc}
 .tag.in{background:#12452a;color:#7ff0ae}
@@ -107,6 +108,7 @@ button:focus-visible,a:focus-visible{outline:2px solid #fff;outline-offset:2px}
 <div class="ov" id="lista"><div class="box">
   <h2>Lista de hoy</h2>
   <p>Solo lectura. Si alguien aparece como registrado y no puede mostrar su QR, déjalo pasar: el gerente lo corrige en el corte.</p>
+  <div id="lfil" class="chips" style="display:none"></div>
   <input id="q" type="text" placeholder="Buscar por nombre" autocomplete="off">
   <div id="lc" class="e" style="font-size:12.5px;color:var(--mu);font-weight:700"></div>
   <div id="ll"></div>
@@ -2453,7 +2455,7 @@ let KEY="";try{KEY=localStorage.getItem(KK)||""}catch(e){}
 const demo=!CONFIG.endpoint;
 if(demo)$("demo").style.display="block";
 if(!KEY&&!demo)location.href="panel.html";
-if(!demo)fetch(CONFIG.endpoint+"?action=ping&key="+encodeURIComponent(KEY)).then(r=>r.json()).then(r=>{if(r.ok&&(r.rol==="admin"||r.rol==="gerente"))$("gerrow").style.display="grid"}).catch(()=>{});
+if(!demo)fetch(CONFIG.endpoint+"?action=ping&key="+encodeURIComponent(KEY)).then(r=>r.json()).then(r=>{if(r.ok&&(r.rol==="admin"||r.rol==="gerente")){$("gerrow").style.display="grid";ISGER=true}}).catch(()=>{});
 $("keyf").onsubmit=e=>{e.preventDefault();KEY=$("key").value.trim();if(!KEY)return;try{localStorage.setItem(KK,KEY)}catch(x){}$("setup").classList.remove("on")};
 const api=(action,extra)=>fetch(CONFIG.endpoint+"?action="+action+(extra||"")+"&key="+encodeURIComponent(KEY)).then(r=>r.json());
 
@@ -2527,17 +2529,26 @@ async function validate(code){
 $("man").onsubmit=e=>{e.preventDefault();const c=$("code").value;$("code").value="";validate(c)};
 
 /* ---- Lista de hoy: solo lectura ---- */
-let LISTA=[];
+let LISTA=[],ISGER=false,LF="todos",RCK=new Set();
 const norm=s=>String(s||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase();
+const sinRes=x=>x.estado==="entró"&&!(x.ck&&RCK.has(x.ck));
 function drawLista(){
   const q=norm($("q").value.trim()),ll=$("ll");ll.textContent="";
   const ent=LISTA.filter(x=>x.estado==="entró").length;
-  if(q.length<2){$("lc").textContent=LISTA.length+" registrados hoy · "+ent+" ya entraron. Escribe para buscar.";return}
-  const hit=LISTA.filter(x=>norm(x.nombre).includes(q));
-  $("lc").textContent=hit.length+(hit.length===1?" resultado":" resultados");
-  hit.slice(0,40).forEach(x=>{
+  if(ISGER){
+    const fb=$("lfil");fb.style.display="flex";fb.textContent="";
+    const cuenta={todos:LISTA.length,entraron:ent,sinres:LISTA.filter(sinRes).length,pend:LISTA.length-ent};
+    [["todos","Todos"],["entraron","Ya entraron"],["sinres","Entraron sin reserva"],["pend","Por entrar"]].forEach(o=>{
+      const b=document.createElement("button");b.type="button";b.className="g"+(LF===o[0]?" on":"");b.textContent=o[1]+" ("+cuenta[o[0]]+")";b.onclick=()=>{LF=o[0];drawLista()};fb.appendChild(b)});
+  }
+  const F=ISGER?LF:"todos";
+  if(q.length<2&&!ISGER){$("lc").textContent=LISTA.length+" registrados hoy · "+ent+" ya entraron. Escribe para buscar.";return}
+  let hit=LISTA.filter(x=>F==="entraron"?x.estado==="entró":F==="sinres"?sinRes(x):F==="pend"?x.estado!=="entró":true);
+  if(q.length>=2)hit=hit.filter(x=>norm(x.nombre).includes(q));
+  $("lc").textContent=hit.length+(hit.length===1?" persona":" personas")+(q.length<2&&hit.length>100?" · mostrando 100, escribe para buscar":"");
+  hit.slice(0,100).forEach(x=>{
     const d=document.createElement("div");d.className="it";
-    const l=document.createElement("div");l.textContent=x.nombre;const s=document.createElement("small");s.textContent=TL[x.tipo]||"Pre-registro";l.appendChild(s);
+    const l=document.createElement("div");l.textContent=x.nombre;const s=document.createElement("small");s.textContent=(TL[x.tipo]||"Pre-registro")+(ISGER&&sinRes(x)?" · sin reserva":"");l.appendChild(s);
     if(x.ck){d.style.cursor="pointer";d.onclick=()=>{location.href="clientes.html?from=puerta&c="+x.ck}}
     const t=document.createElement("span");const en=x.estado==="entró";t.className="tag"+(en?" in":"");t.textContent=en?"Ya entró":"Registrado";
     d.appendChild(l);d.appendChild(t);ll.appendChild(d);
@@ -2550,6 +2561,7 @@ async function openLista(){
     else{const r=await api("lista");
       if(!r.ok){$("lc").textContent=r.msg||"No se pudo cargar";if(r.msg==="Clave incorrecta"){try{localStorage.removeItem(KK)}catch(e){}KEY="";$("lista").classList.remove("on");$("setup").classList.add("on")}return}
       LISTA=r.lista}
+    if(ISGER){try{await loadRes();RCK=new Set(SIM?[]:RES.map(x=>x.ck).filter(Boolean))}catch(e){}}
     drawLista();
   }catch(e){$("lc").textContent="Sin conexión. Intenta de nuevo."}
 }
