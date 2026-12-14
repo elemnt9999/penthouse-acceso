@@ -47,6 +47,7 @@
     ["panel.html","home","Inicio",["admin","gerente","rp","hostess"]],
     ["puerta.html","scan","Puerta",["admin","gerente","hostess"]],
     ["reservas.html","calendar","Reservas",["admin","gerente"]],
+    ["reservas.html","calplus","Registrar cliente",["rp"]],
     ["clientes.html","users","Clientes",["admin","gerente"]],
     ["reporte.html","chart","Reporte",["admin","gerente"]],
     ["rifa.html","ticket","Sorteo",["admin","gerente"]],

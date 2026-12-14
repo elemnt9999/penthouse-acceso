@@ -83,7 +83,7 @@ function sheet(o){
   var first=b.querySelector("input,select,textarea");if(first&&window.innerWidth>640)first.focus();
 }
 
-var ESTADOS=[["reservada","En espera"],["llego","Llegó"],["no_llego","No llegó"],["cancelada","Cancelada"]];
+var ESTADOS=[["solicitud","Solicitud por confirmar"],["reservada","En espera"],["llego","Llegó"],["no_llego","No llegó"],["cancelada","Cancelada"]];
 
 /* Datos de la persona (todas sus visitas). r = respuesta de api("cliente") */
 function cliente(ck,r,done){
@@ -116,5 +116,6 @@ function reserva(x,done){
     save:function(d){d.id=x.id;return api("reserva_editar",null,d)},done:done,
     del:adm?{label:"Eliminar reserva",warn:"Se elimina la reserva. Si solo quieres avisar que no llegó, mejor cámbiale el estado.",run:function(d){d.id=x.id;return api("reserva_eliminar",null,d)}}:null});
 }
-window.PHE={api:api,rol:rol,sheet:sheet,cliente:cliente,registro:registro,reserva:reserva,close:close,isAdmin:function(){return rol()==="admin"}};
+function user(){try{return JSON.parse(localStorage.getItem("ph_user")||"{}")||{}}catch(x){return {}}}
+window.PHE={api:api,rol:rol,user:user,sheet:sheet,cliente:cliente,registro:registro,reserva:reserva,close:close,isAdmin:function(){return rol()==="admin"}};
 })();

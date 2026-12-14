@@ -10,9 +10,11 @@ create table if not exists ph.reservas (
   id bigserial primary key, ticket text not null unique default upper(substr(md5(random()::text||clock_timestamp()::text),1,8)),
   noche date not null, mesa int, titular text not null, telefono text not null default '', ck text not null default '',
   personas int not null default 1, rp text not null default '', hora text not null default '', consumo text not null default '', nota text not null default '',
-  estado text not null default 'reservada' check (estado in ('reservada','llego','no_llego','cancelada')),
+  estado text not null default 'reservada' check (estado in ('solicitud','reservada','llego','no_llego','cancelada')),
   creado_por text not null default '', creado timestamptz not null default now(), estado_por text not null default '', estado_hora timestamptz
 );
+alter table ph.reservas drop constraint if exists reservas_estado_check;
+alter table ph.reservas add constraint reservas_estado_check check (estado in ('solicitud','reservada','llego','no_llego','cancelada'));
 alter table ph.reservas enable row level security;
 revoke all on ph.reservas from anon, authenticated, public;
 create table if not exists ph.contenido (
@@ -65,7 +67,7 @@ begin
 
   ok_acc := case u.rol
     when 'hostess' then array['ping','validate','lista','mi_pin','reservas','reserva_estado']
-    when 'rp'      then array['ping','mis','mi_pin','contenido']
+    when 'rp'      then array['ping','mis','mi_pin','contenido','reserva_crear','mis_reservas']
     when 'gerente' then array['ping','validate','lista','report','corregir','participantes','ganador','mi_pin','clientes','cliente','cliente_nota','rps','rp_ficha','rp_nota','noche_rp','contenido','contenido_add','contenido_estado','reservas','reserva_crear','reserva_estado','reserva_editar','contenido_editar']
     else array['ping','validate','lista','report','corregir','participantes','ganador','mi_pin','clientes','cliente','cliente_nota','rps','rp_ficha','rp_nota','noche_rp','contenido','contenido_add','contenido_estado','reservas','reserva_crear','reserva_estado','usuarios','usuario_crear','usuario_estado','usuario_pin','bitacora','registro_editar','registro_quitar','registro_eliminar','cliente_editar','cliente_eliminar','reserva_eliminar','contenido_eliminar','reserva_editar','contenido_editar'] end;
   if not (p_action = any(ok_acc)) then return jsonb_build_object('ok',false,'msg','Sin permiso'); end if;
@@ -191,24 +193,62 @@ begin
     begin n := coalesce(nullif(p_noche,''),ph.hoy()::text)::date; exception when others then n := ph.hoy(); end;
     return jsonb_build_object('ok',true,'noche',n::text,'lista',coalesce((select jsonb_agg(jsonb_build_object('id',id,'ticket',ticket,'mesa',mesa,'titular',titular,'telefono',telefono,'personas',personas,
         'rp',rp,'hora',hora,'consumo',consumo,'nota',nota,'estado',estado,'ck',case when u.rol in ('admin','gerente') then ck end) order by mesa nulls last, titular)
-      from ph.reservas where noche=n and estado<>'cancelada'),'[]'::jsonb));
+      from ph.reservas where noche=n and estado<>'cancelada' and (estado<>'solicitud' or u.rol in ('admin','gerente'))),'[]'::jsonb));
 
   elsif p_action = 'reserva_crear' then
-    if u.rol = 'hostess' then return jsonb_build_object('ok',false,'msg','Sin permiso'); end if;
-    if coalesce(trim(d->>'titular'),'') = '' then return jsonb_build_object('ok',false,'msg','Falta el nombre del titular'); end if;
-    if coalesce((d->>'personas')::int,0) not between 1 and 40 then return jsonb_build_object('ok',false,'msg','Personas: de 1 a 40'); end if;
-    begin n := coalesce(nullif(d->>'noche',''),ph.hoy()::text)::date; exception when others then return jsonb_build_object('ok',false,'msg','Fecha no válida'); end;
-    if nullif(d->>'mesa','') is not null and exists(select 1 from ph.reservas where noche=n and mesa=(d->>'mesa')::int and estado<>'cancelada') then
-      return jsonb_build_object('ok',false,'msg','Esa mesa ya está reservada'); end if;
-    insert into ph.reservas(noche,mesa,titular,telefono,ck,personas,rp,hora,consumo,nota,creado_por) values
-      (n,nullif(d->>'mesa','')::int,left(trim(d->>'titular'),80),left(coalesce(d->>'telefono',''),20),ph.ck(d->>'telefono',d->>'titular'),(d->>'personas')::int,
-       lower(left(coalesce(d->>'rp',''),30)),left(coalesce(d->>'hora',''),10),left(coalesce(d->>'consumo',''),120),left(coalesce(d->>'nota',''),300),u.usuario)
-      returning ticket into c;
-    perform ph.log(u.usuario,'reserva_crear',(d->>'titular')||' · mesa '||coalesce(d->>'mesa','-'));
-    return jsonb_build_object('ok',true,'ticket',c);
+    declare v_n date; v_wa text; v_tit text; v_rp text; v_est text; v_mesa int; v_cod text; v_nac text; v_ticket text; v_i int := 0;
+    begin
+      if u.rol = 'hostess' then return jsonb_build_object('ok',false,'msg','Sin permiso'); end if;
+      v_tit := left(trim(coalesce(d->>'titular','')),80);
+      if v_tit = '' then return jsonb_build_object('ok',false,'msg','Falta el nombre del titular'); end if;
+      if coalesce((d->>'personas')::int,0) not between 1 and 40 then return jsonb_build_object('ok',false,'msg','Personas: de 1 a 40'); end if;
+      begin v_n := coalesce(nullif(d->>'noche',''),ph.hoy()::text)::date; exception when others then return jsonb_build_object('ok',false,'msg','Fecha no válida'); end;
+      v_wa := left(regexp_replace(coalesce(d->>'telefono',''),'\D','','g'),15);
+      v_nac := left(coalesce(d->>'nacimiento',''),10);
+      if u.rol = 'rp' then
+        -- el RP queda como dueño de la reserva (el sistema lo detecta); no asigna mesa: la confirma el gerente
+        if length(v_wa) < 10 then return jsonb_build_object('ok',false,'msg','Escribe el WhatsApp a 10 dígitos'); end if;
+        if d->>'acepto' is distinct from '1' then return jsonb_build_object('ok',false,'msg','Confirma que el cliente es mayor de 18 y aceptó el aviso de privacidad'); end if;
+        if v_n < ph.hoy() - 1 or v_n > ph.hoy() + 45 then return jsonb_build_object('ok',false,'msg','Fecha fuera de rango'); end if;
+        v_rp := u.usuario; v_est := 'solicitud'; v_mesa := null;
+      else
+        v_rp := lower(left(coalesce(d->>'rp',''),30)); v_est := 'reservada'; v_mesa := nullif(d->>'mesa','')::int;
+        if v_mesa is not null and exists(select 1 from ph.reservas where noche=v_n and mesa=v_mesa and estado<>'cancelada') then
+          return jsonb_build_object('ok',false,'msg','Esa mesa ya está reservada'); end if;
+      end if;
+      if v_nac <> '' then
+        begin if v_nac::date > (ph.hoy() - interval '18 years')::date then return jsonb_build_object('ok',false,'msg','El acceso es solo para mayores de 18 años'); end if;
+        exception when others then return jsonb_build_object('ok',false,'msg','Fecha de nacimiento no válida'); end;
+      end if;
+      insert into ph.reservas(noche,mesa,titular,telefono,ck,personas,rp,hora,consumo,nota,creado_por,estado) values
+        (v_n,v_mesa,v_tit,v_wa,ph.ck(left(v_wa,10),v_tit),(d->>'personas')::int,v_rp,left(coalesce(d->>'hora',''),10),
+         case when u.rol='rp' then '' else left(coalesce(d->>'consumo',''),120) end,left(coalesce(d->>'nota',''),300),u.usuario,v_est)
+        returning ticket into v_ticket;
+      -- pase con QR: se reutiliza el registro de esa noche si ya existe; si no, se crea
+      if length(v_wa) >= 10 then
+        select codigo into v_cod from ph.registros where noche = v_n and ph.ck(wa,nombre) = ph.ck(left(v_wa,10),v_tit) limit 1;
+        if v_cod is null then
+          loop
+            v_i := v_i + 1;
+            v_cod := (select string_agg(substr('ABCDEFGHJKLMNPQRSTUVWXYZ23456789', 1 + floor(random()*32)::int, 1), '') from generate_series(1,6));
+            exit when not exists(select 1 from ph.registros where codigo = v_cod) or v_i > 20;
+          end loop;
+          insert into ph.registros(codigo,noche,nombre,wa,nacimiento,instagram,rp,tipo,acepta_promos)
+            values (v_cod, v_n, v_tit, left(v_wa,10), v_nac, left(trim(coalesce(d->>'instagram','')),40), v_rp, case when u.rol='rp' then 'rp' else 'reserva' end,
+                    coalesce(d->>'promos','') = '1');
+        end if;
+      end if;
+      perform ph.log(u.usuario,'reserva_crear',v_tit||' · mesa '||coalesce(v_mesa::text,'-'));
+      return jsonb_build_object('ok',true,'ticket',v_ticket,'codigo',v_cod,'noche',v_n::text);
+    end;
+
+  elsif p_action = 'mis_reservas' then   -- el RP ve solo lo que él creó, sin teléfono
+    return jsonb_build_object('ok',true,'lista',coalesce((select jsonb_agg(jsonb_build_object('id',id,'noche',noche::text,'titular',titular,'personas',personas,'estado',estado,'mesa',mesa,'ticket',ticket,
+        'codigo',(select codigo from ph.registros g where g.noche = ph.reservas.noche and ph.ck(g.wa,g.nombre) = ph.reservas.ck limit 1)) order by noche desc, titular)
+      from ph.reservas where lower(rp)=u.usuario and creado_por=u.usuario and noche >= ph.hoy() - 7),'[]'::jsonb));
 
   elsif p_action = 'reserva_estado' then
-    if coalesce(d->>'estado','') not in ('reservada','llego','no_llego','cancelada') then return jsonb_build_object('ok',false,'msg','Estado no válido'); end if;
+    if coalesce(d->>'estado','') not in ('solicitud','reservada','llego','no_llego','cancelada') then return jsonb_build_object('ok',false,'msg','Estado no válido'); end if;
     if d->>'estado' = 'cancelada' and u.rol = 'hostess' then return jsonb_build_object('ok',false,'msg','Sin permiso'); end if;
     update ph.reservas set estado=d->>'estado', estado_por=u.usuario, estado_hora=now()
      where id=(d->>'id')::bigint and (noche=ph.hoy() or u.rol in ('admin','gerente'));
@@ -314,7 +354,7 @@ begin
   elsif p_action = 'reserva_editar' then
     if not exists(select 1 from ph.reservas where id = (d->>'id')::bigint) then return jsonb_build_object('ok',false,'msg','No existe'); end if;
     if d ? 'titular' and trim(d->>'titular') = '' then return jsonb_build_object('ok',false,'msg','Falta el nombre del titular'); end if;
-    if coalesce(d->>'estado','reservada') not in ('reservada','llego','no_llego','cancelada') then return jsonb_build_object('ok',false,'msg','Estado no válido'); end if;
+    if coalesce(d->>'estado','reservada') not in ('solicitud','reservada','llego','no_llego','cancelada') then return jsonb_build_object('ok',false,'msg','Estado no válido'); end if;
     update ph.reservas set
       titular = case when d ? 'titular' then left(trim(d->>'titular'),80) else titular end,
       telefono = case when d ? 'telefono' then left(regexp_replace(coalesce(d->>'telefono',''),'\D','','g'),15) else telefono end,
