@@ -57,6 +57,7 @@ a.lnk{color:#fff}
 .adm form{margin-top:14px}
 </style>
 <script src="ph-dock.js"></script>
+<script src="club.js"></script>
 </head>
 <body><div class="wrap">
 <a class="back" href="panel.html">← Panel</a>
@@ -115,7 +116,7 @@ function draw(){
     sh.onclick=async()=>{
       const txt=(x.texto||x.titulo).replace(/\{LINK\}/g,link());
       try{
-        if(navigator.canShare){const r=await fetch(abs(x.url));const bl=await r.blob();const nm=x.url.split("/").pop().split("?")[0]||"penthouse";const f=new File([bl],nm,{type:bl.type});
+        if(navigator.canShare){const r=await fetch(abs(x.url));const bl=await r.blob();const nm=x.url.split("/").pop().split("?")[0]||(window.CLUB?CLUB.nombre.toLowerCase():"club");const f=new File([bl],nm,{type:bl.type});
           if(navigator.canShare({files:[f]})){await navigator.share({files:[f],text:txt});return}}
         if(navigator.share){await navigator.share({text:txt,url:abs(x.url)});return}
       }catch(e){if(e&&e.name==="AbortError")return}

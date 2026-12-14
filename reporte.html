@@ -50,6 +50,7 @@ td.clk{cursor:pointer;text-decoration:underline;text-underline-offset:4px}
 <script src="ph-supabase.js"></script>
 <script src="ph-dock.js"></script>
 <script defer src="ph-ui.js"></script>
+<script src="club.js"></script>
 </head>
 <body>
 <div class="wrap">
@@ -179,7 +180,7 @@ async function load(){
 $("go").onclick=load;
 $("copy").onclick=async()=>{
   if(!last)return;
-  const lines=["Penthouse · "+last.noche,"Registrados: "+last.total+" · Entraron: "+last.entraron+" ("+pct(last.entraron,last.total)+")"+(last.manual?" · Marcados a mano: "+last.manual:""),""].concat(last.rps.map(x=>x.rp+": "+x.ent+" entraron de "+x.reg+" registrados"));
+  const lines=[(window.CLUB?CLUB.nombre:"Penthouse")+" · "+last.noche,"Registrados: "+last.total+" · Entraron: "+last.entraron+" ("+pct(last.entraron,last.total)+")"+(last.manual?" · Marcados a mano: "+last.manual:""),""].concat(last.rps.map(x=>x.rp+": "+x.ent+" entraron de "+x.reg+" registrados"));
   try{await navigator.clipboard.writeText(lines.join("\n"));$("copy").textContent="Copiado"}catch(e){$("msg").textContent=lines.join(" | ")}
   setTimeout(()=>{$("copy").textContent="Copiar resumen"},1500);
 };

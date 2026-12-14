@@ -26,6 +26,7 @@ p,li{margin:0 0 10px}ul{padding-left:20px;margin:0 0 12px}
 a{color:#fff}
 .foot{margin-top:50px;color:var(--mu);font-size:12px;text-align:center}
 </style>
+<script src="club.js"></script>
 </head>
 <body>
 <div class="wrap">
@@ -111,7 +112,7 @@ a{color:#fff}
 </div>
 <script>
 /* Datos del responsable: llena estos campos y la página los muestra sola. Los vacíos no se muestran. */
-var LEGAL={razon:"",domicilio:"",correo:""};
+var LEGAL=(window.CLUB&&CLUB.legal)||{razon:"",domicilio:"",correo:""};
 (function(){
   var $=function(i){return document.getElementById(i)};
   if(LEGAL.razon)$("resp").textContent=LEGAL.razon;

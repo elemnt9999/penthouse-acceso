@@ -40,6 +40,7 @@ button[disabled]{opacity:.4}
 <script src="ph-supabase.js"></script>
 <script src="ph-dock.js"></script>
 <script defer src="ph-ui.js"></script>
+<script src="club.js"></script>
 </head>
 <body>
 <div class="wrap">
@@ -95,7 +96,7 @@ function showGold(w){
   $("gtxt").textContent=w.nombre+" ganó el Golden Ticket. El club le da su acceso fuera del sistema; aquí solo queda anotado quién ganó y cuándo.";
   $("gold").style.display="block";
   const wa=String(w.wa||"").replace(/\D/g,"").slice(-10);
-  const msg="¡Felicidades "+w.nombre+"! Ganaste el Golden Ticket de Penthouse: un año de barra libre. Escríbenos para coordinar tu acceso.";
+  const msg="¡Felicidades "+w.nombre+"! Ganaste el "+(window.CLUB?CLUB.promo+" de "+CLUB.nombre:"Golden Ticket de Penthouse")+": un año de barra libre. Escríbenos para coordinar tu acceso.";
   $("gwa").onclick=()=>window.open("https://wa.me/52"+wa+"?text="+encodeURIComponent(msg),"_blank","noopener");
 }
 $("load").onclick=load;
