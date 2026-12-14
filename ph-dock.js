@@ -31,11 +31,12 @@
   };
   var css=".phi{flex:none;vertical-align:-3px}.hasico{display:inline-flex;align-items:center;justify-content:center;gap:8px}"+
   "button.hasico,a.hasico.bt{display:inline-flex}.tile .phi{width:26px;height:26px;color:#CA0215;margin-bottom:8px;display:block}"+
-  "#phdock{position:sticky;top:0;z-index:5;background:rgba(10,10,10,.92);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-bottom:1px solid #262626}"+
+  "#phdock{position:sticky;top:0;z-index:50;background:rgba(10,10,10,.92);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-bottom:1px solid #262626}"+
   "#phdock .in{display:flex;gap:6px;overflow-x:auto;padding:8px 10px;scrollbar-width:none;-webkit-overflow-scrolling:touch;max-width:1100px;margin:0 auto}"+
   "#phdock .in::-webkit-scrollbar{display:none}"+
   "#phdock a{flex:none;display:inline-flex;align-items:center;gap:7px;padding:9px 13px;border-radius:999px;color:#bdbdbd;text-decoration:none;font:700 12px/1 Montserrat,system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;border:1px solid transparent;white-space:nowrap}"+
   "#phdock a:hover{color:#fff;background:#1a1a1a}#phdock a.on{background:#CA0215;color:#fff}"+
+  ".ov,.mod{top:var(--phdock,0px)!important}"+
   "@media(min-width:900px){#phdock .in{justify-content:center}#phdock a{padding:10px 16px;font-size:12.5px}}"+
   "@media(max-width:520px){#phdock a{flex-direction:column;gap:4px;padding:7px 11px;border-radius:12px;font-size:10px;letter-spacing:.03em}}";
   var st=document.createElement("style");st.textContent=css;document.head.appendChild(st);
@@ -54,7 +55,7 @@
   function rol(){try{var u=JSON.parse(localStorage.getItem("ph_user")||"null");return u&&u.rol&&localStorage.getItem("ph_token")?u.rol:""}catch(e){return""}}
   function page(){return (location.pathname.split("/").pop()||"index.html")}
   function refresh(){
-    var old=document.getElementById("phdock");if(old)old.remove();
+    var old=document.getElementById("phdock");if(old)old.remove();document.documentElement.style.removeProperty("--phdock");
     var r=rol();if(!r||!document.body)return;
     var d=document.createElement("nav");d.id="phdock";d.setAttribute("aria-label","Menú del staff");
     var in_=document.createElement("div");in_.className="in";
@@ -67,6 +68,7 @@
       a.innerHTML=svg(it[1],18)+"<span>"+it[2]+"</span>";in_.appendChild(a);
     });
     d.appendChild(in_);document.body.insertBefore(d,document.body.firstChild);
+    var setH=function(){document.documentElement.style.setProperty("--phdock",d.offsetHeight+"px")};setH();window.addEventListener("resize",setH);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(setH);
     var on=in_.querySelector("a.on");if(on&&on.scrollIntoView){try{in_.scrollLeft=on.offsetLeft-in_.clientWidth/2+on.offsetWidth/2}catch(e){}}
   }
   PHI.refreshDock=refresh;
