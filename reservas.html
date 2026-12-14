@@ -36,6 +36,7 @@ a.lnk{color:#fff}
 <script src="config.js"></script>
 <script src="ph-supabase.js"></script>
 <script src="ph-dock.js"></script>
+<script src="ph-edit.js"></script>
 <script defer src="ph-ui.js"></script>
 <script src="club.js"></script>
 </head>
@@ -91,7 +92,9 @@ async function load(){
       [["reservada","Espera"],["llego","Llegó"],["no_llego","No llegó"],["cancelada","Cancelar reserva"]].forEach(o=>{const op=el("option",o[1]);op.value=o[0];s.appendChild(op)});
       s.value=x.estado;
       s.onchange=async()=>{if(s.value==="cancelada"&&!confirm("¿Cancelar esta reserva?")){s.value=x.estado;return}const q=await api("reserva_estado",null,null,{id:x.id,estado:s.value});if(!q.ok)$("msg").textContent=q.msg||"Error";load()};
-      d.appendChild(s);box.appendChild(d);
+      d.appendChild(s);
+      if(window.PHE&&(PHE.isAdmin()||PHE.rol()==="gerente")){const e=el("button","Editar","g");e.style.cssText="padding:8px 12px;min-height:38px;font-size:12px;margin-left:6px";e.onclick=()=>PHE.reserva(Object.assign({noche:$("dia").value},x),load);d.appendChild(e)}
+      box.appendChild(d);
     });
   }catch(e){$("msg").textContent="Sin conexión. Intenta de nuevo."}
 }

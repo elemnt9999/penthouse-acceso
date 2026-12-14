@@ -49,6 +49,7 @@ td.clk{cursor:pointer;text-decoration:underline;text-underline-offset:4px}
 <script src="config.js"></script>
 <script src="ph-supabase.js"></script>
 <script src="ph-dock.js"></script>
+<script src="ph-edit.js"></script>
 <script defer src="ph-ui.js"></script>
 <script src="club.js"></script>
 </head>
@@ -118,6 +119,7 @@ function render(r){
     [(TL[x.tipo]||x.tipo),x.reg,x.ent,pct(x.ent,x.reg)].forEach((v,i)=>{const td=document.createElement("td");td.textContent=v;if(i===2)td.className="ent";tr.appendChild(td)});tt.appendChild(tr)});
   if(!r.rps.length){$("msg").textContent="Sin registros esa noche."}
   $("extra").textContent="Marcados a mano en el corte: "+(r.manual||0)+(r.manual>2?" (si se repite noche tras noche, revisa quién estaba en la puerta)":"");
+  if(!demo&&!$("verTodo")){const b=document.createElement("button");b.id="verTodo";b.className="g";b.textContent="Ver toda la lista de la noche";b.style.cssText="width:100%;margin-top:12px";b.onclick=()=>openNoche("","Toda la noche");$("extra").parentNode.insertBefore(b,$("extra").nextSibling)}
   drawPend();
 }
 const norm=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
@@ -148,7 +150,7 @@ async function openNoche(code,label){
   const nb=$("nbox");nb.textContent="Cargando…";$("nmod").classList.add("on");
   let r;try{r=await (await fetch(CONFIG.endpoint+"?action=noche_rp&noche="+encodeURIComponent($("dia").value)+"&code="+encodeURIComponent(code)+"&key="+encodeURIComponent(KEY))).json()}catch(e){nb.textContent="Sin conexión.";return}
   if(!r.ok){nb.textContent=r.msg||"No se pudo cargar";return}
-  nb.textContent="";const h=document.createElement("h2");h.textContent=(label==="Sin RP"?"Sin RP":"RP "+label);nb.appendChild(h);
+  nb.textContent="";const h=document.createElement("h2");h.textContent=(label==="Sin RP"?"Sin RP":label==="Toda la noche"?label:"RP "+label);nb.appendChild(h);
   const sub=document.createElement("div");sub.className="note";const en=r.lista.filter(x=>x.estado==="entró"),es=r.lista.filter(x=>x.estado!=="entró");
   sub.textContent=fechaL(r.noche)+" · "+en.length+" entraron · "+es.length+" en espera";nb.appendChild(sub);
   [["Entraron",en],["En espera (no han entrado)",es]].forEach(g=>{
@@ -159,7 +161,10 @@ async function openNoche(code,label){
       if(x.etiqueta){const t=document.createElement("span");t.className="tg vip";t.textContent=x.etiqueta;l.appendChild(t)}
       const s=document.createElement("small");s.textContent=(x.mesa?"Mesa "+x.mesa+" · ":"")+(x.estado==="entró"&&x.hora?"Entró "+x.hora:"Registrado");l.appendChild(s);
       d.appendChild(l);const a=document.createElement("span");a.className="tg";a.textContent="Ficha ›";d.appendChild(a);
-      d.onclick=()=>{location.href="clientes.html?from=reporte&c="+encodeURIComponent(x.ck)};nb.appendChild(d);
+      d.onclick=()=>{location.href="clientes.html?from=reporte&c="+encodeURIComponent(x.ck)};
+      if(window.PHE&&PHE.isAdmin()&&x.codigo){const e=document.createElement("button");e.className="g";e.textContent="Editar";e.style.cssText="padding:6px 10px;min-height:34px;font-size:12px;margin-left:8px";
+        e.onclick=ev=>{ev.stopPropagation();PHE.registro({codigo:x.codigo,noche:r.noche,rp:x.rp,estado:x.estado,nombre:x.nombre},()=>{load();openNoche(code,label)})};d.appendChild(e)}
+      nb.appendChild(d);
     });
   });
   const c=document.createElement("button");c.className="g";c.style.cssText="width:100%;margin-top:12px";c.textContent="Cerrar";c.onclick=()=>$("nmod").classList.remove("on");nb.appendChild(c);

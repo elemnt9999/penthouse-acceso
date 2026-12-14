@@ -39,6 +39,7 @@ a.lnk{color:#fff}
 <script src="config.js"></script>
 <script src="ph-supabase.js"></script>
 <script src="ph-dock.js"></script>
+<script src="ph-edit.js"></script>
 <script defer src="ph-ui.js"></script>
 <script src="club.js"></script>
 </head>
@@ -157,6 +158,7 @@ async function openC(ck){
          ["Registros",String(r.historial.length)],["Entradas",String(r.historial.filter(h=>h.estado==="entró").length)]]);
   const row=el("div",null,"row");
   if(r.wa){const a=el("a");a.href=waLink(r.wa);a.target="_blank";a.rel="noopener";const b=el("button","WhatsApp","g");b.style.width="100%";a.appendChild(b);row.appendChild(a);}
+  if(PHE.isAdmin()){const eb=el("button","Editar datos del cliente","g");eb.style.width="100%";eb.onclick=()=>PHE.cliente(ck,r,x=>{loadList();openC(x&&x.ck?x.ck:ck)});row.appendChild(eb);if(r.eliminado)0}
   mb.appendChild(row);
   mb.appendChild(el("h3","Etiqueta y nota interna"));
   const et=el("input");et.placeholder="Etiqueta (ej. VIP, frecuente)";et.maxLength=30;et.value=r.etiqueta;
@@ -166,9 +168,9 @@ async function openC(ck){
   mb.append(et,nt,sv,ms);
   mb.appendChild(el("h3","Reservas"));
   if(!r.reservas.length)mb.appendChild(el("div","Sin reservas","note"));
-  r.reservas.forEach(x=>{const d=el("div",null,"it");d.style.cursor="default";const l=el("div",fecha(x.noche)+(x.mesa?" · Mesa "+x.mesa:""));l.appendChild(el("small",x.personas+" personas"+(x.consumo?" · "+x.consumo:"")+" · ticket "+x.ticket));d.appendChild(l);d.appendChild(tag({llego:"Llegó",no_llego:"No llegó",reservada:"Reservada"}[x.estado]||x.estado,x.estado==="llego"?"in":x.estado==="no_llego"?"no":""));mb.appendChild(d)});
+  r.reservas.forEach(x=>{const d=el("div",null,"it");d.style.cursor="default";const l=el("div",fecha(x.noche)+(x.mesa?" · Mesa "+x.mesa:""));l.appendChild(el("small",x.personas+" personas"+(x.consumo?" · "+x.consumo:"")+" · ticket "+x.ticket));d.appendChild(l);d.appendChild(tag({llego:"Llegó",no_llego:"No llegó",reservada:"Reservada"}[x.estado]||x.estado,x.estado==="llego"?"in":x.estado==="no_llego"?"no":""));if(PHE.isAdmin()||PHE.rol()==="gerente"){const e=el("button","Editar","g");e.style.cssText="padding:6px 10px;min-height:34px;font-size:12px;margin-left:8px";e.onclick=ev=>{ev.stopPropagation();PHE.reserva(Object.assign({telefono:"",hora:"",rp:"",nota:"",titular:r.nombre},x),()=>openC(ck))};d.appendChild(e)}mb.appendChild(d)});
   mb.appendChild(el("h3","Historial de visitas"));
-  r.historial.forEach(x=>{const d=el("div",null,"it");d.style.cursor="default";const l=el("div",fecha(x.noche));l.appendChild(el("small",(x.rp?"RP "+x.rp:"Sin RP")+(x.hora?" · entró "+x.hora:"")));d.appendChild(l);d.appendChild(tag(x.estado==="entró"?"Entró":"Registrado",x.estado==="entró"?"in":""));mb.appendChild(d)});
+  r.historial.forEach(x=>{const d=el("div",null,"it");d.style.cursor="default";const l=el("div",fecha(x.noche));l.appendChild(el("small",(x.rp?"RP "+x.rp:"Sin RP")+(x.hora?" · entró "+x.hora:"")));d.appendChild(l);d.appendChild(tag(x.estado==="entró"?"Entró":"Registrado",x.estado==="entró"?"in":""));if(PHE.isAdmin()&&x.codigo){const e=el("button","Editar","g");e.style.cssText="padding:6px 10px;min-height:34px;font-size:12px;margin-left:8px";e.onclick=()=>PHE.registro({codigo:x.codigo,noche:x.noche,rp:x.rp,estado:x.estado,nombre:r.nombre},()=>openC(ck));d.appendChild(e)}mb.appendChild(d)});
   const cb=el("button","Cerrar","g");cb.style.cssText="width:100%;margin-top:12px";cb.onclick=close;mb.appendChild(cb);
 }
 async function openR(rp){

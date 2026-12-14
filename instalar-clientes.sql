@@ -25,6 +25,33 @@ revoke all on ph.contenido from anon, authenticated, public;
 create or replace function ph.ck(w text, n text) returns text language sql immutable set search_path = '' as $$
   select ph.h('ck:'||coalesce(nullif(right(regexp_replace(coalesce(w,''),'\D','','g'),10),''),'n:'||lower(coalesce(n,''))))
 $$;
+
+-- ---------- CAJA NEGRA: copia de todo cambio y borrado (solo el superusuario la consulta) ----------
+create table if not exists ph.historial (
+  id bigserial primary key, hora timestamptz not null default now(), quien text not null default '', tabla text not null,
+  operacion text not null, ref text not null default '', motivo text not null default '', antes jsonb, despues jsonb
+);
+alter table ph.historial enable row level security;
+revoke all on ph.historial from anon, authenticated, public;
+create or replace function ph.archivar() returns trigger language plpgsql set search_path = '' as $f$
+declare ref text; a jsonb; b jsonb; q text := coalesce(nullif(current_setting('ph.quien',true),''),'(SQL directo)');
+begin
+  if tg_op in ('UPDATE','DELETE') then a := to_jsonb(old); end if;
+  if tg_op in ('UPDATE','INSERT') then b := to_jsonb(new); end if;
+  if tg_op = 'INSERT' then return new; end if;   -- las altas ya quedan en sus propias tablas
+  ref := coalesce(a->>'codigo', a->>'id', a->>'ck', a->>'rp', '');
+  if current_setting('ph.privado',true) = '1' and tg_op = 'DELETE' then a := jsonb_build_object('nota','borrado por solicitud del titular: datos personales no conservados'); end if;
+  if tg_op = 'UPDATE' and a = b then return new; end if;
+  insert into ph.historial(quien,tabla,operacion,ref,motivo,antes,despues)
+    values (q, tg_table_name, tg_op, ref, coalesce(current_setting('ph.motivo',true),''), a, b);
+  return coalesce(new, old);
+end $f$;
+do $t$ declare x text; begin
+  foreach x in array array['registros','reservas','fichas','fichas_rp','contenido','rifa'] loop
+    execute format('drop trigger if exists t_archivo on ph.%I', x);
+    execute format('create trigger t_archivo after update or delete on ph.%I for each row execute function ph.archivar()', x);
+  end loop; end $t$;
+
 create or replace function public.ph_api(p_action text, p_token text, p_code text default null, p_noche text default null,
   p_desde text default null, p_hasta text default null, p_nota text default null, p_datos jsonb default null)
 returns jsonb language plpgsql security definer set search_path = '' as $$
@@ -39,9 +66,12 @@ begin
   ok_acc := case u.rol
     when 'hostess' then array['ping','validate','lista','mi_pin','reservas','reserva_estado']
     when 'rp'      then array['ping','mis','mi_pin','contenido']
-    when 'gerente' then array['ping','validate','lista','report','corregir','participantes','ganador','mi_pin','clientes','cliente','cliente_nota','rps','rp_ficha','rp_nota','noche_rp','contenido','contenido_add','contenido_estado','reservas','reserva_crear','reserva_estado']
-    else array['ping','validate','lista','report','corregir','participantes','ganador','mi_pin','clientes','cliente','cliente_nota','rps','rp_ficha','rp_nota','noche_rp','contenido','contenido_add','contenido_estado','reservas','reserva_crear','reserva_estado','usuarios','usuario_crear','usuario_estado','usuario_pin','bitacora'] end;
+    when 'gerente' then array['ping','validate','lista','report','corregir','participantes','ganador','mi_pin','clientes','cliente','cliente_nota','rps','rp_ficha','rp_nota','noche_rp','contenido','contenido_add','contenido_estado','reservas','reserva_crear','reserva_estado','reserva_editar','contenido_editar']
+    else array['ping','validate','lista','report','corregir','participantes','ganador','mi_pin','clientes','cliente','cliente_nota','rps','rp_ficha','rp_nota','noche_rp','contenido','contenido_add','contenido_estado','reservas','reserva_crear','reserva_estado','usuarios','usuario_crear','usuario_estado','usuario_pin','bitacora','registro_editar','registro_quitar','registro_eliminar','cliente_editar','cliente_eliminar','reserva_eliminar','contenido_eliminar','reserva_editar','contenido_editar'] end;
   if not (p_action = any(ok_acc)) then return jsonb_build_object('ok',false,'msg','Sin permiso'); end if;
+  perform set_config('ph.quien', u.usuario||' ('||u.rol||')', true);
+  perform set_config('ph.motivo', left(coalesce(d->>'motivo',''),200), true);
+  perform set_config('ph.privado', case when d->>'privado' = '1' then '1' else '0' end, true);
 
   if p_action = 'validate' then
     select * into r from ph.registros where codigo = c for update;
@@ -122,8 +152,8 @@ begin
       'promos',(select bool_or(acepta_promos) from ph.registros where ph.ck(wa,nombre)=p_code),
       'etiqueta',coalesce((select etiqueta from ph.fichas where ck=p_code),''),
       'nota',coalesce((select nota from ph.fichas where ck=p_code),''),
-      'reservas',coalesce((select jsonb_agg(jsonb_build_object('noche',noche::text,'mesa',mesa,'personas',personas,'estado',estado,'consumo',consumo,'ticket',ticket) order by noche desc) from ph.reservas where ck=p_code),'[]'::jsonb),
-      'historial',coalesce((select jsonb_agg(jsonb_build_object('noche',noche::text,'estado',estado,'rp',rp,'tipo',tipo,'hora',ph.hora(hora_entrada)) order by noche desc)
+      'reservas',coalesce((select jsonb_agg(jsonb_build_object('id',id,'noche',noche::text,'mesa',mesa,'personas',personas,'estado',estado,'consumo',consumo,'ticket',ticket) order by noche desc) from ph.reservas where ck=p_code),'[]'::jsonb),
+      'historial',coalesce((select jsonb_agg(jsonb_build_object('codigo',codigo,'noche',noche::text,'estado',estado,'rp',rp,'tipo',tipo,'hora',ph.hora(hora_entrada)) order by noche desc)
          from ph.registros where ph.ck(wa,nombre)=p_code),'[]'::jsonb));
 
   elsif p_action = 'cliente_nota' then
@@ -188,7 +218,7 @@ begin
 
   elsif p_action = 'noche_rp' then   -- lista de una noche (de un RP, '-' = sin RP, vacío = todos)
     begin n := coalesce(nullif(p_noche,''),ph.hoy()::text)::date; exception when others then n := ph.hoy(); end;
-    return jsonb_build_object('ok',true,'noche',n::text,'lista',coalesce((select jsonb_agg(jsonb_build_object('ck',ph.ck(rg.wa,rg.nombre),'nombre',rg.nombre,'estado',rg.estado,
+    return jsonb_build_object('ok',true,'noche',n::text,'lista',coalesce((select jsonb_agg(jsonb_build_object('codigo',rg.codigo,'ck',ph.ck(rg.wa,rg.nombre),'nombre',rg.nombre,'estado',rg.estado,
         'hora',ph.hora(rg.hora_entrada),'tipo',rg.tipo,'rp',rg.rp,'etiqueta',coalesce(f.etiqueta,''),
         'mesa',(select min(rv.mesa) from ph.reservas rv where rv.ck=ph.ck(rg.wa,rg.nombre) and rv.noche=n and rv.estado<>'cancelada')) order by (rg.estado='entró'), rg.nombre)
       from ph.registros rg left join ph.fichas f on f.ck=ph.ck(rg.wa,rg.nombre)
@@ -213,6 +243,117 @@ begin
     if not found then return jsonb_build_object('ok',false,'msg','No existe'); end if;
     perform ph.log(u.usuario,'contenido_estado',(d->>'id')||' → '||(d->>'activo'));
     return jsonb_build_object('ok',true);
+
+  -- ================= EDITAR Y ELIMINAR (la copia de lo anterior queda en ph.historial) =================
+  elsif p_action = 'registro_quitar' then   -- quita la entrada pero conserva todos los datos
+    select * into r from ph.registros where codigo = c for update;
+    if not found then return jsonb_build_object('ok',false,'msg','No existe'); end if;
+    update ph.registros set estado='registrado', hora_entrada=null, marcado='', escaneo_por='' where codigo=c;
+    perform ph.log(u.usuario,'entrada_quitada',r.nombre||' ('||c||')');
+    return jsonb_build_object('ok',true);
+
+  elsif p_action = 'registro_eliminar' then   -- borra la entrada y la información de ese registro
+    delete from ph.registros where codigo = c returning * into r;
+    if not found then return jsonb_build_object('ok',false,'msg','No existe'); end if;
+    perform ph.log(u.usuario,'registro_eliminado',r.nombre||' ('||c||')');
+    return jsonb_build_object('ok',true);
+
+  elsif p_action = 'registro_editar' then
+    select * into r from ph.registros where codigo = c for update;
+    if not found then return jsonb_build_object('ok',false,'msg','No existe'); end if;
+    if d ? 'nombre' and trim(d->>'nombre') = '' then return jsonb_build_object('ok',false,'msg','El nombre no puede quedar vacío'); end if;
+    update ph.registros set
+      nombre = case when d ? 'nombre' then left(trim(d->>'nombre'),80) else nombre end,
+      wa = case when d ? 'wa' then left(regexp_replace(coalesce(d->>'wa',''),'\D','','g'),15) else wa end,
+      nacimiento = case when d ? 'nacimiento' then left(coalesce(d->>'nacimiento',''),10) else nacimiento end,
+      instagram = case when d ? 'instagram' then left(trim(coalesce(d->>'instagram','')),40) else instagram end,
+      rp = case when d ? 'rp' then left(lower(trim(coalesce(d->>'rp',''))),30) else rp end,
+      acepta_promos = case when d ? 'promos' then coalesce((d->>'promos')::boolean,acepta_promos) else acepta_promos end,
+      noche = case when coalesce(d->>'noche','') ~ '^\d{4}-\d\d-\d\d$' then (d->>'noche')::date else noche end
+     where codigo = c;
+    perform ph.log(u.usuario,'registro_editado',r.nombre||' ('||c||')');
+    return jsonb_build_object('ok',true);
+
+  elsif p_action = 'cliente_editar' then   -- datos de la persona en todos sus registros (p_code = ck)
+    if not exists(select 1 from ph.registros where ph.ck(wa,nombre) = p_code) then return jsonb_build_object('ok',false,'msg','No existe'); end if;
+    if d ? 'nombre' and trim(d->>'nombre') = '' then return jsonb_build_object('ok',false,'msg','El nombre no puede quedar vacío'); end if;
+    declare nuevo text; v_n text; v_w text;
+    begin
+      select coalesce(nullif(trim(d->>'nombre'),''), max(nombre)), case when d ? 'wa' then regexp_replace(coalesce(d->>'wa',''),'\D','','g') else max(wa) end
+        into v_n, v_w from ph.registros where ph.ck(wa,nombre) = p_code;
+      update ph.registros set nombre = left(v_n,80), wa = left(v_w,15),
+        nacimiento = case when d ? 'nacimiento' then left(coalesce(d->>'nacimiento',''),10) else nacimiento end,
+        instagram = case when d ? 'instagram' then left(trim(coalesce(d->>'instagram','')),40) else instagram end,
+        rp = case when d ? 'rp' then left(lower(trim(coalesce(d->>'rp',''))),30) else rp end,
+        acepta_promos = case when d ? 'promos' then coalesce((d->>'promos')::boolean,acepta_promos) else acepta_promos end
+       where ph.ck(wa,nombre) = p_code;
+      nuevo := ph.ck(left(v_w,15), left(v_n,80));
+      if nuevo <> p_code then
+        update ph.reservas set ck = nuevo where ck = p_code;
+        if exists(select 1 from ph.fichas where ck = nuevo) then delete from ph.fichas where ck = p_code;
+        else update ph.fichas set ck = nuevo where ck = p_code; end if;
+      end if;
+      if d ? 'etiqueta' or d ? 'nota' then
+        insert into ph.fichas(ck,etiqueta,nota,editado_por,editado) values (nuevo,left(coalesce(d->>'etiqueta',''),30),left(coalesce(d->>'nota',''),300),u.usuario,now())
+          on conflict (ck) do update set etiqueta = case when d ? 'etiqueta' then excluded.etiqueta else ph.fichas.etiqueta end,
+            nota = case when d ? 'nota' then excluded.nota else ph.fichas.nota end, editado_por=excluded.editado_por, editado=excluded.editado;
+      end if;
+      perform ph.log(u.usuario,'cliente_editado',v_n);
+      return jsonb_build_object('ok',true,'ck',nuevo);
+    end;
+
+  elsif p_action = 'cliente_eliminar' then   -- borra a la persona: sus registros y su ficha (las reservas quedan sin sus datos personales)
+    if not exists(select 1 from ph.registros where ph.ck(wa,nombre) = p_code) then return jsonb_build_object('ok',false,'msg','No existe'); end if;
+    update ph.reservas set titular = case when d->>'privado'='1' then '(eliminado)' else titular end, telefono = case when d->>'privado'='1' then '' else telefono end, ck = ''
+     where ck = p_code;
+    delete from ph.fichas where ck = p_code;
+    delete from ph.registros where ph.ck(wa,nombre) = p_code;
+    perform ph.log(u.usuario,'cliente_eliminado',left(p_code,6));
+    return jsonb_build_object('ok',true);
+
+  elsif p_action = 'reserva_editar' then
+    if not exists(select 1 from ph.reservas where id = (d->>'id')::bigint) then return jsonb_build_object('ok',false,'msg','No existe'); end if;
+    if d ? 'titular' and trim(d->>'titular') = '' then return jsonb_build_object('ok',false,'msg','Falta el nombre del titular'); end if;
+    if coalesce(d->>'estado','reservada') not in ('reservada','llego','no_llego','cancelada') then return jsonb_build_object('ok',false,'msg','Estado no válido'); end if;
+    update ph.reservas set
+      titular = case when d ? 'titular' then left(trim(d->>'titular'),80) else titular end,
+      telefono = case when d ? 'telefono' then left(regexp_replace(coalesce(d->>'telefono',''),'\D','','g'),15) else telefono end,
+      mesa = case when d ? 'mesa' then nullif(d->>'mesa','')::int else mesa end,
+      personas = case when d ? 'personas' then greatest(1,least(60,coalesce(nullif(d->>'personas','')::int,1))) else personas end,
+      hora = case when d ? 'hora' then left(coalesce(d->>'hora',''),20) else hora end,
+      consumo = case when d ? 'consumo' then left(coalesce(d->>'consumo',''),120) else consumo end,
+      nota = case when d ? 'nota' then left(coalesce(d->>'nota',''),300) else nota end,
+      rp = case when d ? 'rp' then left(lower(trim(coalesce(d->>'rp',''))),30) else rp end,
+      noche = case when coalesce(d->>'noche','') ~ '^\d{4}-\d\d-\d\d$' then (d->>'noche')::date else noche end,
+      estado = coalesce(d->>'estado',estado)
+     where id = (d->>'id')::bigint;
+    update ph.reservas set ck = ph.ck(telefono,titular) where id = (d->>'id')::bigint;
+    perform ph.log(u.usuario,'reserva_editada',d->>'id');
+    return jsonb_build_object('ok',true);
+
+  elsif p_action = 'reserva_eliminar' then
+    delete from ph.reservas where id = (d->>'id')::bigint;
+    if not found then return jsonb_build_object('ok',false,'msg','No existe'); end if;
+    perform ph.log(u.usuario,'reserva_eliminada',d->>'id');
+    return jsonb_build_object('ok',true);
+
+  elsif p_action = 'contenido_editar' then
+    update ph.contenido set titulo = case when d ? 'titulo' then left(trim(d->>'titulo'),80) else titulo end,
+      texto = case when d ? 'texto' then left(coalesce(d->>'texto',''),600) else texto end,
+      url = case when d ? 'url' then left(trim(d->>'url'),500) else url end,
+      desde = case when d ? 'desde' then nullif(d->>'desde','')::date else desde end,
+      hasta = case when d ? 'hasta' then nullif(d->>'hasta','')::date else hasta end
+     where id = (d->>'id')::bigint;
+    if not found then return jsonb_build_object('ok',false,'msg','No existe'); end if;
+    perform ph.log(u.usuario,'contenido_editado',d->>'id');
+    return jsonb_build_object('ok',true);
+
+  elsif p_action = 'contenido_eliminar' then
+    delete from ph.contenido where id = (d->>'id')::bigint;
+    if not found then return jsonb_build_object('ok',false,'msg','No existe'); end if;
+    perform ph.log(u.usuario,'contenido_eliminado',d->>'id');
+    return jsonb_build_object('ok',true);
+
 
   elsif p_action = 'mi_pin' then
     if coalesce(d->>'pin','') !~ '^[0-9]{6}$' then return jsonb_build_object('ok',false,'msg','El PIN debe tener 6 dígitos'); end if;
