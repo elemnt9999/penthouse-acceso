@@ -52,6 +52,7 @@ button:focus-visible,a:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .tile{display:block;text-decoration:none;color:#fff;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;min-height:112px}
 .tile .phi{width:24px;height:24px;color:var(--red);display:block;margin-bottom:14px}
 .tile b{display:block;font-size:15.5px;font-weight:700;margin-bottom:3px;line-height:1.2}.tile span{color:var(--mu);font-size:12.5px;line-height:1.4;display:block}
+.tile{position:relative}.tile .bdg{position:absolute;top:12px;right:12px;font-style:normal;font-weight:800;font-size:12px;min-width:24px;height:24px;padding:0 8px;border-radius:999px;background:#23232b;color:#fff;display:grid;place-items:center}.tile .bsub{display:block;font-style:normal;font-weight:700;font-size:11.5px;color:#a9a9b3;margin-top:6px}.tile .bsub.al{color:#ffb84d}
 .tile:hover{border-color:#3a3a44}.tile:active{border-color:var(--red)}
 .grid .tile:last-child:nth-child(odd){grid-column:1/-1;min-height:0}
 @media(min-width:760px){.grid .tile:last-child:nth-child(odd){grid-column:auto;min-height:112px}}
@@ -2497,6 +2498,14 @@ function home(){
   if(me.rol==="rp")rp();else tonight();
 }
 
+/* ---- Avisos sobre los accesos (solo apariencia) ---- */
+function badge(href,txt,sub,alerta){
+  document.querySelectorAll('#hTiles a.tile[href="'+href+'"]').forEach(a=>{
+    a.querySelectorAll(".bdg,.bsub").forEach(x=>x.remove());
+    if(txt){const b=el("i",txt,"bdg");a.appendChild(b)}
+    if(sub){const s=el("em",sub,"bsub"+(alerta?" al":""));a.appendChild(s)}
+  });
+}
 /* ---- Resumen de esta noche (gerente, admin y hostess) ---- */
 let tseq=0;
 async function tonight(){
@@ -2508,10 +2517,15 @@ async function tonight(){
     }else{
       const [r,rs,cl]=await Promise.all([api("report"),api("reservas").catch(()=>null),api("clientes").catch(()=>null)]);
       if(!r.ok)return;ent=r.entraron;tot=r.total;
-      if(rs&&rs.ok)res=rs.lista.length;
+      if(rs&&rs.ok){res=rs.lista.length;window.__rsl=rs.lista}
       if(cl&&cl.ok){const h=new Date(),m=h.getMonth()+1,d=h.getDate();cumples=cl.lista.filter(x=>{const q=/^\d{4}-(\d\d)-(\d\d)/.exec(x.nacimiento||"");return q&&+q[1]===m&&+q[2]===d}).length}
     }
     if(my!==tseq)return;
+    try{ // avisos en los accesos: reservas de hoy, sin mesa y cumpleaños
+      const sinMesa=(window.__rsl||[]).filter(x=>!x.mesa&&x.estado==="reservada").length;
+      badge("reservas.html",res?String(res):"",sinMesa?sinMesa+" sin mesa":"",sinMesa>0);
+      badge("clientes.html",cumples?"🎂 "+cumples:"","",false);
+    }catch(e){}
     box.textContent="";
     box.appendChild(el("div","Esta noche","lb"));
     const big=el("div",null,"big");big.appendChild(el("b",String(ent)));
