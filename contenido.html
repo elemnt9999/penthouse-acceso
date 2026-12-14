@@ -73,7 +73,6 @@ a.lnk{color:#fff}
   <label class="note" for="a_h">Visible hasta</label><input type="date" id="a_h">
   <div id="fm" class="note"></div><button>Publicar</button>
  </form>
- <label class="note" style="display:flex;gap:8px;align-items:center;margin-top:12px"><input type="checkbox" id="todo" style="width:auto;margin:0"> Ver también el material ocultado o vencido</label>
 </details>
 </div>
 <div id="toast"></div>
@@ -127,11 +126,10 @@ function draw(){
   });
 }
 async function load(){
-  try{const r=await api("contenido",$("todo")&&$("todo").checked?"todo":null);if(!r.ok){$("msg").textContent=r.msg||"No se pudo cargar";return}ALL=r.lista;draw()}
+  try{const r=await api("contenido");if(!r.ok){$("msg").textContent=r.msg||"No se pudo cargar";return}ALL=r.lista;draw()}
   catch(e){$("msg").textContent="Sin conexión. Intenta de nuevo."}
 }
 document.querySelectorAll("#fl button").forEach(b=>b.onclick=()=>{TIPO=b.dataset.t;document.querySelectorAll("#fl button").forEach(x=>x.className=x===b?"on":"g");draw()});
-$("todo").onchange=load;
 $("f").onsubmit=async e=>{e.preventDefault();
   const r=await api("contenido_add",null,null,{titulo:$("a_t").value,tipo:$("a_tp").value,url:$("a_u").value,poster:$("a_p").value,texto:$("a_x").value,hasta:$("a_h").value});
   if(!r.ok){$("fm").textContent=r.msg||"No se pudo publicar";return}
