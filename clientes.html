@@ -32,6 +32,9 @@ button.g{background:transparent;border:1.5px solid var(--line)}
 #msg{color:#ffb3ba;font-weight:600;font-size:14px;margin:8px 0}
 .note{color:var(--mu);font-size:12.5px;line-height:1.5}
 a.lnk{color:#fff}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 0}.chips button,.chips select{background:#141414;color:#cfcfcf;border:1px solid #2a2a2a;border-radius:99px;padding:8px 13px;font:700 11.5px Montserrat,sans-serif;letter-spacing:.04em;min-height:36px;cursor:pointer}
+.chips button.on{background:var(--red);border-color:var(--red);color:#fff}.chips select.on{border-color:var(--red);color:#fff}
+.cumple{display:inline-flex;align-items:center;gap:5px;color:#ffd9dc}.cumple.hoy{color:#fff;font-weight:800}
 </style>
 <script src="config.js"></script>
 <script src="ph-supabase.js"></script>
@@ -43,7 +46,12 @@ a.lnk{color:#fff}
 <a class="back" id="bk" href="panel.html">← Volver</a>
 <h1>Penthouse</h1><h2>Clientes</h2>
 <div class="tabs"><button id="tC" class="on">Clientes</button><button id="tR" class="g">RPs</button></div>
-<input id="q" type="search" placeholder="Buscar por nombre o WhatsApp" autocomplete="off">
+<input id="q" type="search" placeholder="Nombre, WhatsApp o cumpleaños" autocomplete="off">
+<div id="flt">
+  <div class="chips" id="chB"><button data-f="hoy" data-ico="cake">Hoy</button><button data-f="7">7 días</button><button data-f="30">30 días</button><button data-f="mes">Este mes</button><select id="mesSel" aria-label="Mes de cumpleaños"><option value="">Otro mes…</option><option value="1">Enero</option><option value="2">Febrero</option><option value="3">Marzo</option><option value="4">Abril</option><option value="5">Mayo</option><option value="6">Junio</option><option value="7">Julio</option><option value="8">Agosto</option><option value="9">Septiembre</option><option value="10">Octubre</option><option value="11">Noviembre</option><option value="12">Diciembre</option></select></div>
+  <div class="chips" id="chO"><button data-o="promos">Aceptan promos</button><button data-o="nunca">Nunca han entrado</button><button data-o="inact">Sin venir 60+ días</button><button data-o="tag">Con etiqueta</button></div>
+</div>
+<div id="sum" class="note"></div>
 <div id="msg"></div><div id="list"></div>
 <p class="note">Cada persona que se registra tiene su ficha, identificada por su WhatsApp. Aquí ves sus visitas, con qué RP llegó y sus reservas. Solo administrador y gerente.</p>
 </div>
@@ -65,24 +73,77 @@ const waLink=t=>"https://wa.me/"+(String(t).replace(/\D/g,"").length===10?"52":"
 $("bk").href=backHref;
 let mode="c";
 const tag=(t,c)=>el("span",t,"tag "+(c||""));
+const MESES=["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
+const MES3=["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
+const norm=t=>String(t||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+const hoyD=()=>{const d=new Date();return new Date(d.getFullYear(),d.getMonth(),d.getDate())};
+/* cumpleaños: {m,d,dias hasta el próximo,edad que cumple} */
+function cumple(n){
+  const m=/^(\d{4})-(\d\d)-(\d\d)/.exec(n||"");if(!m)return null;
+  const y=+m[1],mo=+m[2],d=+m[3];if(!mo||!d||mo>12||d>31)return null;
+  const h=hoyD();let nx=new Date(h.getFullYear(),mo-1,d);if(nx<h)nx=new Date(h.getFullYear()+1,mo-1,d);
+  return{m:mo,d:d,dias:Math.round((nx-h)/864e5),edad:nx.getFullYear()-y};
+}
+let FB="",FM="",FO={},ALL=[],ALLQ="";
+function parseQ(q){ // "14/12", "14-12" o nombre de mes -> filtro de cumpleaños
+  const t=norm(q.trim());let m;
+  if((m=/^(\d{1,2})[\/-](\d{1,2})$/.exec(t)))return{d:+m[1],m:+m[2]};
+  const k=MESES.findIndex(x=>x===t||(t.length>=3&&x.startsWith(t)));if(k>=0&&t.length>=3)return{m:k+1};
+  return null;
+}
+function pasa(x,qb){
+  const c=cumple(x.nacimiento);
+  if(FB==="hoy"&&!(c&&c.dias===0))return false;
+  if(FB==="7"&&!(c&&c.dias<=7))return false;
+  if(FB==="30"&&!(c&&c.dias<=30))return false;
+  if(FB==="mes"&&!(c&&c.m===hoyD().getMonth()+1))return false;
+  if(FM&&!(c&&c.m===+FM))return false;
+  if(qb&&!(c&&c.m===qb.m&&(!qb.d||c.d===qb.d)))return false;
+  if(FO.promos&&!x.promos)return false;
+  if(FO.nunca&&x.entradas>0)return false;
+  if(FO.tag&&!x.etiqueta)return false;
+  if(FO.inact){const u=/^(\d{4})-(\d\d)-(\d\d)/.exec(x.ultima||"");if(!u||(hoyD()-new Date(+u[1],+u[2]-1,+u[3]))/864e5<60)return false}
+  return true;
+}
+function cuando(c){return c.dias===0?"¡hoy!":c.dias===1?"mañana":"en "+c.dias+" días"}
+function paint(){
+  const box=$("list");box.textContent="";$("msg").textContent="";
+  const qb=mode==="c"?parseQ($("q").value):null,act=FB||FM||qb||Object.values(FO).some(Boolean);
+  let L=ALL.filter(x=>pasa(x,qb));
+  if(FB||FM||qb)L.sort((a,b)=>{const ca=cumple(a.nacimiento),cb=cumple(b.nacimiento);return(FM||(qb&&!qb.d&&qb.m)||FB==="mes")?(ca.m-cb.m)||(ca.d-cb.d):ca.dias-cb.dias});
+  $("sum").textContent=mode==="c"?(L.length+(L.length===1?" cliente":" clientes")+(act?" con estos filtros":" en total")+" · cumpleaños: "+ALL.filter(x=>{const c=cumple(x.nacimiento);return c&&c.dias===0}).length+" hoy"):"";
+  if(mode==="c"&&act&&L.length){const cp=el("button","Copiar WhatsApps (solo quienes aceptan promos)","g s");cp.dataset.ico="copy";cp.style.margin="0 0 10px";
+    cp.onclick=async()=>{const t=L.filter(x=>x.promos&&x.wa).map(x=>x.nombre+" — "+x.wa).join("\n");try{await navigator.clipboard.writeText(t||"");cp.textContent=t?"Copiados "+L.filter(x=>x.promos&&x.wa).length+" ✓":"Ninguno aceptó promociones"}catch(e){cp.textContent="No se pudo copiar"}setTimeout(()=>{cp.textContent="Copiar WhatsApps (solo quienes aceptan promos)";if(window.PHI)PHI.add(cp,"copy",16)},2200)};
+    box.appendChild(cp);if(window.PHI)PHI.add(cp,"copy",16)}
+  if(!L.length){$("msg").textContent="Sin resultados.";return}
+  L.forEach(x=>{
+    const d=el("div",null,"it");const l=el("div",mode==="c"?x.nombre:x.rp);
+    if(mode==="c"){
+      const c=cumple(x.nacimiento);
+      l.appendChild(el("small",(x.wa||"")+" · "+x.visitas+" registros · "+x.entradas+" entradas · última "+fecha(x.ultima)));
+      if(c){const cb=el("small",null,"cumple"+(c.dias===0?" hoy":""));cb.innerHTML=(window.PHI?PHI.i("cake",14):"")+" ";cb.appendChild(document.createTextNode(c.d+" "+MES3[c.m-1]+" · cumple "+c.edad+" · "+cuando(c)));l.appendChild(cb)}
+    }else l.appendChild(el("small",x.reg+" registrados · "+x.ent+" entraron"+(x.usuario?"":" · sin usuario")));
+    d.appendChild(l);if(mode==="c"&&x.etiqueta)d.appendChild(tag(x.etiqueta,"vip"));
+    d.onclick=()=>mode==="c"?openC(x.ck):openR(x.rp);box.appendChild(d);
+  });
+}
 async function loadList(){
-  $("msg").textContent="Cargando…";const box=$("list");box.textContent="";
+  $("msg").textContent="Cargando…";$("list").textContent="";
   try{
-    const r=mode==="c"?await api("clientes",null,{nota:$("q").value.trim()}):await api("rps");
+    const qq=$("q").value.trim(),texto=mode==="c"&&!parseQ(qq)?qq:"";
+    const r=mode==="c"?await api("clientes",null,{nota:texto}):await api("rps");
     if(!r.ok){$("msg").textContent=r.msg||"No se pudo cargar";return}
-    $("msg").textContent="";
-    let L=r.lista;
-    if(mode==="r"){const q=$("q").value.trim().toLowerCase();if(q)L=L.filter(x=>x.rp.includes(q))}
-    if(!L.length){$("msg").textContent="Sin resultados.";return}
-    L.forEach(x=>{
-      const d=el("div",null,"it");const l=el("div",mode==="c"?x.nombre:x.rp);
-      l.appendChild(el("small",mode==="c"?(x.wa||"")+" · "+x.visitas+" registros · "+x.entradas+" entradas · última "+fecha(x.ultima):x.reg+" registrados · "+x.ent+" entraron"+(x.usuario?"":" · sin usuario")));
-      d.appendChild(l);if(mode==="c"&&x.etiqueta)d.appendChild(tag(x.etiqueta,"vip"));
-      d.onclick=()=>mode==="c"?openC(x.ck):openR(x.rp);box.appendChild(d);
-    });
+    ALL=r.lista;ALLQ=texto;
+    if(mode==="r"){const q=qq.toLowerCase();if(q)ALL=ALL.filter(x=>x.rp.includes(q))}
+    $("flt").style.display=mode==="c"?"":"none";
+    paint();
   }catch(e){$("msg").textContent="Sin conexión. Intenta de nuevo."}
 }
-let tm;$("q").oninput=()=>{clearTimeout(tm);tm=setTimeout(loadList,300)};
+document.querySelectorAll("#chB button").forEach(b=>b.onclick=()=>{FB=FB===b.dataset.f?"":b.dataset.f;FM="";$("mesSel").value="";$("mesSel").classList.remove("on");sync();paint()});
+$("mesSel").onchange=()=>{FM=$("mesSel").value;FB="";$("mesSel").classList.toggle("on",!!FM);sync();paint()};
+document.querySelectorAll("#chO button").forEach(b=>b.onclick=()=>{FO[b.dataset.o]=!FO[b.dataset.o];sync();paint()});
+function sync(){document.querySelectorAll("#chB button").forEach(b=>b.classList.toggle("on",FB===b.dataset.f));document.querySelectorAll("#chO button").forEach(b=>b.classList.toggle("on",!!FO[b.dataset.o]))}
+let tm;$("q").oninput=()=>{clearTimeout(tm);tm=setTimeout(()=>{if(mode==="c"&&parseQ($("q").value)&&ALL.length&&ALLQ===""){paint()}else loadList()},300)};
 $("tC").onclick=()=>{mode="c";$("tC").className="on";$("tR").className="g";loadList()};
 $("tR").onclick=()=>{mode="r";$("tR").className="on";$("tC").className="g";loadList()};
 function kv(box,pairs){const g=el("div",null,"kv");pairs.forEach(p=>{const d=el("div",p[0]);d.appendChild(el("b",p[1]||"—"));g.appendChild(d)});box.appendChild(g)}
@@ -92,7 +153,7 @@ async function openC(ck){
   const r=await api("cliente",ck);if(!r.ok){mb.textContent=r.msg||"No se pudo cargar";return}
   mb.textContent="";mb.appendChild(el("h2",r.nombre));
   if(r.etiqueta)mb.appendChild(tag(r.etiqueta,"vip"));
-  kv(mb,[["WhatsApp",r.wa],["Instagram",r.instagram],["Nacimiento",r.nacimiento],["Acepta promos",r.promos?"Sí":"No"],
+  kv(mb,[["WhatsApp",r.wa],["Instagram",r.instagram],["Nacimiento",(()=>{const c=cumple(r.nacimiento);return c?fecha(r.nacimiento)+" · cumple "+c.edad+" ("+cuando(c)+")":""})()],["Acepta promos",r.promos?"Sí":"No"],
          ["Registros",String(r.historial.length)],["Entradas",String(r.historial.filter(h=>h.estado==="entró").length)]]);
   const row=el("div",null,"row");
   if(r.wa){const a=el("a");a.href=waLink(r.wa);a.target="_blank";a.rel="noopener";const b=el("button","WhatsApp","g");b.style.width="100%";a.appendChild(b);row.appendChild(a);}

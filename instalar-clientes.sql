@@ -105,10 +105,12 @@ begin
     return jsonb_build_object('ok',true,'lista',coalesce((select jsonb_agg(x order by (x->>'ultima') desc, x->>'nombre') from (
       select jsonb_build_object('ck',ph.ck(max(rg.wa),max(rg.nombre)),'nombre',(array_agg(rg.nombre order by rg.noche desc))[1],'wa',max(rg.wa),
              'visitas',count(*),'entradas',count(*) filter (where rg.estado='entró'),'ultima',max(rg.noche)::text,
+             'nacimiento',coalesce(max(rg.nacimiento),''),'promos',coalesce(bool_or(rg.acepta_promos),false),
+             'instagram',coalesce(max(rg.instagram),''),'rp',coalesce((array_agg(rg.rp order by rg.noche desc))[1],''),
              'etiqueta',coalesce(max(f.etiqueta),'')) x
         from ph.registros rg left join ph.fichas f on f.ck = ph.ck(rg.wa,rg.nombre)
        where coalesce(nullif(p_nota,''),'') = '' or lower(rg.nombre) like '%'||lower(p_nota)||'%' or rg.wa like '%'||p_nota||'%'
-       group by ph.ck(rg.wa,rg.nombre) order by max(rg.noche) desc limit 300) t),'[]'::jsonb));
+       group by ph.ck(rg.wa,rg.nombre) order by max(rg.noche) desc limit 2000) t),'[]'::jsonb));
 
   elsif p_action = 'cliente' then    -- ficha de un cliente
     if not exists(select 1 from ph.registros where ph.ck(wa,nombre) = p_code) then return jsonb_build_object('ok',false,'msg','No existe'); end if;
