@@ -88,7 +88,7 @@ if(ES_RP){$("ttl").textContent="Registrar cliente";$("nueva").textContent="Nuevo
   document.querySelector(".note:last-of-type")&&0}
 else{$("g-ack").style.display="none"}
 const ST={solicitud:"Solicitud",reservada:"Espera",llego:"Llegó",no_llego:"No llegó"};
-const TAGS={solicitud:"Falta confirmar mesa",reservada:"Confirmada",llego:"Llegó",no_llego:"No llegó",cancelada:"Cancelada"};
+const TAGS={solicitud:"Falta confirmar mesa",reservada:"Reservada",llego:"Llegó",no_llego:"No llegó",cancelada:"Cancelada"};
 async function loadRp(){
   $("msg").textContent="Cargando…";const box=$("list");box.textContent="";
   try{
@@ -136,13 +136,13 @@ async function load(){
       const d=el("div",null,"it col");d.style.cursor="default";d.style.alignItems="flex-start";
       const l=el("div",(x.mesa?"Mesa "+x.mesa+" · ":"")+x.titular);
       l.appendChild(el("small",x.personas+" personas"+(x.hora?" · "+x.hora:"")+(x.rp?" · RP "+x.rp:"")+(x.consumo?" · "+x.consumo:"")+" · ticket "+x.ticket));
-      if(x.estado==="solicitud")l.appendChild(el("small","Solicitud desde la web: asigna mesa y confirma, luego avísale por WhatsApp"));
+      if(!x.mesa&&x.estado!=="llego"&&x.estado!=="no_llego")l.appendChild(el("small","Sin mesa asignada: edítala para ponerle mesa"));
       if(x.nota)l.appendChild(el("small",x.nota));
       if(x.telefono){const a=el("a","📞 "+x.telefono,"lnk");a.href="tel:"+x.telefono.replace(/\s/g,"");a.style.fontSize="13px";l.appendChild(a)}
       if(x.ck){const a=el("a","Ver ficha del cliente","lnk");a.href="clientes.html?c="+x.ck;a.style.cssText="display:block;font-size:12px;color:var(--mu);margin-top:4px";l.appendChild(a)}
       d.appendChild(l);const ctl=el("div",null,"ctl");d.appendChild(ctl);
       const s=el("select");s.style.cssText="width:auto;margin:0;padding:8px";
-      [["solicitud","Solicitud"],["reservada","Espera"],["llego","Llegó"],["no_llego","No llegó"],["cancelada","Cancelar reserva"]].forEach(o=>{const op=el("option",o[1]);op.value=o[0];s.appendChild(op)});
+      [["reservada","Reservada"],["llego","Llegó"],["no_llego","No llegó"],["cancelada","Cancelar reserva"]].forEach(o=>{const op=el("option",o[1]);op.value=o[0];s.appendChild(op)});
       s.value=x.estado;
       s.onchange=async()=>{if(s.value==="cancelada"&&!confirm("¿Cancelar esta reserva?")){s.value=x.estado;return}const q=await api("reserva_estado",null,null,{id:x.id,estado:s.value});if(!q.ok)$("msg").textContent=q.msg||"Error";load()};
       ctl.appendChild(s);
@@ -168,7 +168,7 @@ $("f").onsubmit=async e=>{e.preventDefault();
   $("f").reset();$("mod").classList.remove("on");load();
   if(r.codigo)PHP.mostrar({codigo:r.codigo,nombre:nom,noche:r.noche,rp:rpn,telefono:tel,titulo:ES_RP?"Cliente registrado":"Reserva guardada",done:load});
 };
-if(ES_RP)$("nt").textContent="Registra a tu cliente y se genera su pase con QR para que se lo mandes por WhatsApp. Si pidió mesa, el gerente la confirma. Tus clientes cuentan como tuyos cuando entran.";
+if(ES_RP)$("nt").textContent="Registra a tu cliente y se genera su pase con QR para que se lo mandes por WhatsApp. Si pidió mesa, queda registrada (la ubicación puede cambiar). Tus clientes cuentan como tuyos cuando entran.";
 load();
 })();
 </script></body></html>

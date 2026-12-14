@@ -24,13 +24,13 @@ begin
           left(coalesce(nullif(p->>'tipo',''),'web'),12), coalesce((p->>'acepta_promos')::boolean,false))
   on conflict (codigo) do nothing;
   if not found then return jsonb_build_object('ok',true,'dup',true); end if;
-  -- ¿pidió mesa? queda como solicitud; el gerente la confirma y asigna mesa
+  -- ¿pidió mesa? entra directo como reservada (la ubicación puede cambiar; el gerente la ajusta)
   if jsonb_typeof(p->'mesa') = 'object' then
     insert into ph.reservas(noche,titular,telefono,ck,personas,rp,nota,estado)
     values (n, nom, left(regexp_replace(coalesce(p->>'wa',''),'[^0-9]','','g'),10),
             ph.ck(left(regexp_replace(coalesce(p->>'wa',''),'[^0-9]','','g'),10), nom),
             greatest(1,least(60,coalesce(nullif(p->'mesa'->>'personas','')::int,4))),
-            lower(left(coalesce(p->>'rrpp',''),40)), left(coalesce(p->'mesa'->>'nota',''),300), 'solicitud');
+            lower(left(coalesce(p->>'rrpp',''),40)), left(coalesce(p->'mesa'->>'nota',''),300), 'reservada');
   end if;
   return jsonb_build_object('ok',true);
 end $$;

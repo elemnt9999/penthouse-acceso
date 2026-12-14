@@ -15,12 +15,13 @@ create table if not exists ph.reservas (
 );
 alter table ph.reservas drop constraint if exists reservas_estado_check;
 alter table ph.reservas add constraint reservas_estado_check check (estado in ('solicitud','reservada','llego','no_llego','cancelada'));
+update ph.reservas set estado='reservada' where estado='solicitud';   -- ya no hay solicitudes: todo entra directo
 -- Aviso corto de lo último que pasó con la reserva (lo ve el RP): qué y quién
 alter table ph.reservas add column if not exists aviso text not null default '';
 alter table ph.reservas add column if not exists aviso_por text not null default '';
 alter table ph.reservas add column if not exists aviso_hora timestamptz;
 create or replace function ph.lbl_est(e text) returns text language sql immutable as $$
-  select case e when 'solicitud' then 'Solicitud por confirmar' when 'reservada' then 'Confirmada' when 'llego' then 'Llegó' when 'no_llego' then 'No llegó' when 'cancelada' then 'Cancelada' else e end $$;
+  select case e when 'solicitud' then 'Solicitud' when 'reservada' then 'Reservada' when 'llego' then 'Llegó' when 'no_llego' then 'No llegó' when 'cancelada' then 'Cancelada' else e end $$;
 alter table ph.reservas enable row level security;
 revoke all on ph.reservas from anon, authenticated, public;
 create table if not exists ph.contenido (
@@ -216,7 +217,7 @@ begin
         if length(v_wa) < 10 then return jsonb_build_object('ok',false,'msg','Escribe el WhatsApp a 10 dígitos'); end if;
         if d->>'acepto' is distinct from '1' then return jsonb_build_object('ok',false,'msg','Confirma que el cliente es mayor de 18 y aceptó el aviso de privacidad'); end if;
         if v_n < ph.hoy() - 1 or v_n > ph.hoy() + 45 then return jsonb_build_object('ok',false,'msg','Fecha fuera de rango'); end if;
-        v_rp := u.usuario; v_est := 'solicitud'; v_mesa := null;
+        v_rp := u.usuario; v_est := 'reservada'; v_mesa := null;
       else
         v_rp := lower(left(coalesce(d->>'rp',''),30)); v_est := 'reservada'; v_mesa := nullif(d->>'mesa','')::int;
         if v_mesa is not null and exists(select 1 from ph.reservas where noche=v_n and mesa=v_mesa and estado<>'cancelada') then

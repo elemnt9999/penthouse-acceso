@@ -98,7 +98,7 @@ input.bad{border-color:#ff5a5a}
     <div><label class="l" for="ig">Instagram <i>(opcional)</i></label><input type="text" id="ig" placeholder="@tuusuario" autocapitalize="none" autocorrect="off"></div>
     <div><label class="l" for="rrpp">¿Quién te invitó? <i>(tu RP)</i></label><input type="text" id="rrpp" placeholder="Nombre de tu RRPP o promotor"></div>
     <div class="box" id="mesa-box">
-      <label class="chk"><input type="checkbox" id="c-mesa"><span><b>Quiero pedir una mesa.</b> El club revisa disponibilidad y te confirma por WhatsApp. No es una reserva hasta que la confirmen.</span></label>
+      <label class="chk"><input type="checkbox" id="c-mesa"><span><b>Quiero pedir una mesa.</b> Queda registrada junto con tu pase. La ubicación de la mesa puede cambiar según la noche; si hace falta ajustarla, el club te escribe por WhatsApp.</span></label>
       <div id="mesa-f" style="display:none;margin-top:14px">
         <label class="l" for="m-pers">¿Cuántas personas?</label><input type="number" id="m-pers" min="2" max="60" inputmode="numeric" value="6" style="width:100%;background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:14px;color:var(--tx);font:600 16px Montserrat,sans-serif;margin-bottom:12px">
         <label class="l" for="m-nota">Algo que debamos saber <i>(opcional)</i></label><input type="text" id="m-nota" maxlength="120" placeholder="Cumpleaños, botella, zona…">
@@ -2555,7 +2555,7 @@ function showPass(){
   $("p-code").textContent=person.codigo;
   $("p-date").textContent=fmtDate();
   $("p-rp").textContent=person.rrpp?"Tu RP: "+person.rrpp:"";
-  $("p-mesa").style.display=person.mesa?"block":"none";if(person.mesa)$("p-mesa").textContent="Mesa para "+person.mesa.personas+": solicitud enviada. El club te confirma por WhatsApp.";
+  $("p-mesa").style.display=person.mesa?"block":"none";if(person.mesa)$("p-mesa").textContent="Mesa para "+person.mesa.personas+" registrada. La ubicación puede cambiar según la noche; si hay ajustes, el club te escribe por WhatsApp.";
   try{const q=qrcode(0,"M");q.addData("PH:"+person.codigo);q.make();$("qr").innerHTML=q.createSvgTag({cellSize:8,margin:0,scalable:true})}catch(e){$("qr").textContent=person.codigo}
   const txt="Mi pase Penthouse\n"+person.nombre+"\nCódigo: "+person.codigo+"\nMuéstralo en la puerta para activar tu Golden Ticket";
   $("wa-send").href="https://wa.me/"+(CONFIG.telefonoClub||("52"+person.wa))+"?text="+encodeURIComponent(txt);
