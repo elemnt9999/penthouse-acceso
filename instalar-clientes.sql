@@ -15,6 +15,12 @@ create table if not exists ph.reservas (
 );
 alter table ph.reservas drop constraint if exists reservas_estado_check;
 alter table ph.reservas add constraint reservas_estado_check check (estado in ('solicitud','reservada','llego','no_llego','cancelada'));
+-- Aviso corto de lo último que pasó con la reserva (lo ve el RP): qué y quién
+alter table ph.reservas add column if not exists aviso text not null default '';
+alter table ph.reservas add column if not exists aviso_por text not null default '';
+alter table ph.reservas add column if not exists aviso_hora timestamptz;
+create or replace function ph.lbl_est(e text) returns text language sql immutable as $$
+  select case e when 'solicitud' then 'Solicitud por confirmar' when 'reservada' then 'Confirmada' when 'llego' then 'Llegó' when 'no_llego' then 'No llegó' when 'cancelada' then 'Cancelada' else e end $$;
 alter table ph.reservas enable row level security;
 revoke all on ph.reservas from anon, authenticated, public;
 create table if not exists ph.contenido (
@@ -68,8 +74,8 @@ begin
   ok_acc := case u.rol
     when 'hostess' then array['ping','validate','lista','mi_pin','reservas','reserva_estado']
     when 'rp'      then array['ping','mis','mi_pin','contenido','reserva_crear','mis_reservas']
-    when 'gerente' then array['ping','validate','lista','report','corregir','participantes','ganador','mi_pin','clientes','cliente','cliente_nota','rps','rp_ficha','rp_nota','noche_rp','contenido','contenido_add','contenido_estado','reservas','reserva_crear','reserva_estado','reserva_editar','contenido_editar']
-    else array['ping','validate','lista','report','corregir','participantes','ganador','mi_pin','clientes','cliente','cliente_nota','rps','rp_ficha','rp_nota','noche_rp','contenido','contenido_add','contenido_estado','reservas','reserva_crear','reserva_estado','usuarios','usuario_crear','usuario_estado','usuario_pin','bitacora','registro_editar','registro_quitar','registro_eliminar','cliente_editar','cliente_eliminar','reserva_eliminar','contenido_eliminar','reserva_editar','contenido_editar'] end;
+    when 'gerente' then array['ping','validate','lista','report','corregir','participantes','ganador','mi_pin','clientes','cliente','cliente_nota','rps','rp_ficha','rp_nota','noche_rp','contenido','contenido_add','contenido_estado','reservas','reserva_crear','reserva_estado','reserva_editar','contenido_editar','reservas_rp']
+    else array['ping','validate','lista','report','corregir','participantes','ganador','mi_pin','clientes','cliente','cliente_nota','rps','rp_ficha','rp_nota','noche_rp','contenido','contenido_add','contenido_estado','reservas','reserva_crear','reserva_estado','usuarios','usuario_crear','usuario_estado','usuario_pin','bitacora','registro_editar','registro_quitar','registro_eliminar','cliente_editar','cliente_eliminar','reserva_eliminar','contenido_eliminar','reserva_editar','contenido_editar','reservas_rp'] end;
   if not (p_action = any(ok_acc)) then return jsonb_build_object('ok',false,'msg','Sin permiso'); end if;
   perform set_config('ph.quien', u.usuario||' ('||u.rol||')', true);
   perform set_config('ph.motivo', left(coalesce(d->>'motivo',''),200), true);
@@ -243,14 +249,20 @@ begin
     end;
 
   elsif p_action = 'mis_reservas' then   -- el RP ve solo lo que él creó, sin teléfono
-    return jsonb_build_object('ok',true,'lista',coalesce((select jsonb_agg(jsonb_build_object('id',id,'noche',noche::text,'titular',titular,'personas',personas,'estado',estado,'mesa',mesa,'ticket',ticket,
+    return jsonb_build_object('ok',true,'lista',coalesce((select jsonb_agg(jsonb_build_object('id',id,'noche',noche::text,'titular',titular,'personas',personas,'estado',estado,'mesa',mesa,'ticket',ticket,'aviso',aviso,'aviso_por',aviso_por,'aviso_hora',to_char(aviso_hora at time zone 'America/Mexico_City','DD/MM HH24:MI'),
         'codigo',(select codigo from ph.registros g where g.noche = ph.reservas.noche and ph.ck(g.wa,g.nombre) = ph.reservas.ck limit 1)) order by noche desc, titular)
       from ph.reservas where lower(rp)=u.usuario and creado_por=u.usuario and noche >= ph.hoy() - 7),'[]'::jsonb));
+
+  elsif p_action = 'reservas_rp' then   -- admin/gerente: lo que han registrado los RP (últimos 14 días y próximos), con su estatus
+    return jsonb_build_object('ok',true,'lista',coalesce((select jsonb_agg(jsonb_build_object('id',id,'noche',noche::text,'rp',rp,'titular',titular,'personas',personas,'mesa',mesa,'estado',estado,'telefono',telefono,
+        'aviso',aviso,'aviso_por',aviso_por,'aviso_hora',to_char(aviso_hora at time zone 'America/Mexico_City','DD/MM HH24:MI'),
+        'entro',exists(select 1 from ph.registros g where g.noche=ph.reservas.noche and ph.ck(g.wa,g.nombre)=ph.reservas.ck and g.estado='entró')) order by noche desc, rp, titular)
+      from ph.reservas where rp<>'' and creado_por<>'' and noche >= ph.hoy()-14 and (coalesce(p_code,'')='' or lower(rp)=lower(p_code))),'[]'::jsonb));
 
   elsif p_action = 'reserva_estado' then
     if coalesce(d->>'estado','') not in ('solicitud','reservada','llego','no_llego','cancelada') then return jsonb_build_object('ok',false,'msg','Estado no válido'); end if;
     if d->>'estado' = 'cancelada' and u.rol = 'hostess' then return jsonb_build_object('ok',false,'msg','Sin permiso'); end if;
-    update ph.reservas set estado=d->>'estado', estado_por=u.usuario, estado_hora=now()
+    update ph.reservas set estado=d->>'estado', estado_por=u.usuario, estado_hora=now(), aviso=ph.lbl_est(d->>'estado'), aviso_por=u.usuario, aviso_hora=now()
      where id=(d->>'id')::bigint and (noche=ph.hoy() or u.rol in ('admin','gerente'));
     if not found then return jsonb_build_object('ok',false,'msg','No existe'); end if;
     perform ph.log(u.usuario,'reserva_estado',(d->>'id')||' → '||(d->>'estado'));
@@ -289,12 +301,14 @@ begin
     select * into r from ph.registros where codigo = c for update;
     if not found then return jsonb_build_object('ok',false,'msg','No existe'); end if;
     update ph.registros set estado='registrado', hora_entrada=null, marcado='', escaneo_por='' where codigo=c;
+    update ph.reservas set aviso='Entrada quitada', aviso_por=u.usuario, aviso_hora=now() where noche=r.noche and ck=ph.ck(r.wa,r.nombre);
     perform ph.log(u.usuario,'entrada_quitada',r.nombre||' ('||c||')');
     return jsonb_build_object('ok',true);
 
   elsif p_action = 'registro_eliminar' then   -- borra la entrada y la información de ese registro
     delete from ph.registros where codigo = c returning * into r;
     if not found then return jsonb_build_object('ok',false,'msg','No existe'); end if;
+    update ph.reservas set aviso='Registro eliminado', aviso_por=u.usuario, aviso_hora=now() where noche=r.noche and ck=ph.ck(r.wa,r.nombre);
     perform ph.log(u.usuario,'registro_eliminado',r.nombre||' ('||c||')');
     return jsonb_build_object('ok',true);
 
@@ -365,15 +379,21 @@ begin
       nota = case when d ? 'nota' then left(coalesce(d->>'nota',''),300) else nota end,
       rp = case when d ? 'rp' then left(lower(trim(coalesce(d->>'rp',''))),30) else rp end,
       noche = case when coalesce(d->>'noche','') ~ '^\d{4}-\d\d-\d\d$' then (d->>'noche')::date else noche end,
-      estado = coalesce(d->>'estado',estado)
+      estado = coalesce(d->>'estado',estado),
+      aviso = case when d ? 'estado' and d->>'estado' <> estado then ph.lbl_est(d->>'estado') else 'Datos editados' end,
+      aviso_por = u.usuario, aviso_hora = now()
      where id = (d->>'id')::bigint;
     update ph.reservas set ck = ph.ck(telefono,titular) where id = (d->>'id')::bigint;
     perform ph.log(u.usuario,'reserva_editada',d->>'id');
     return jsonb_build_object('ok',true);
 
   elsif p_action = 'reserva_eliminar' then
-    delete from ph.reservas where id = (d->>'id')::bigint;
-    if not found then return jsonb_build_object('ok',false,'msg','No existe'); end if;
+    if exists(select 1 from ph.reservas where id=(d->>'id')::bigint and rp<>'') then   -- con RP: se queda como "Eliminada" (sin teléfono ni nota) para que el RP vea qué pasó
+      update ph.reservas set estado='cancelada', telefono='', ck='', nota='', aviso='Eliminada', aviso_por=u.usuario, aviso_hora=now() where id=(d->>'id')::bigint;
+    else
+      delete from ph.reservas where id = (d->>'id')::bigint;
+      if not found then return jsonb_build_object('ok',false,'msg','No existe'); end if;
+    end if;
     perform ph.log(u.usuario,'reserva_eliminada',d->>'id');
     return jsonb_build_object('ok',true);
 

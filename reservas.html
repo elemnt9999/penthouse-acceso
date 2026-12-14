@@ -20,6 +20,8 @@ button.g{background:transparent;border:1.5px solid var(--line)}
 .tabs button.on{background:var(--red);border-color:var(--red)}
 .it{display:flex;justify-content:space-between;gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:7px;font-weight:700;cursor:pointer}
 .it small{display:block;color:var(--mu);font-weight:600;font-size:12px;margin-top:2px}
+.it.col{flex-wrap:wrap}.it.col>div:first-child{flex:1 1 100%;min-width:0}.ctl{display:flex;gap:8px;width:100%;align-items:center}.ctl select{flex:1;min-width:0}.ctl button{flex:none}
+.sw{display:flex;gap:8px;margin-bottom:10px}.sw button{flex:1;margin:0}.sw button.on{background:var(--red);border-color:var(--red)}
 .tag{flex:none;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;border-radius:999px;padding:5px 10px;background:#2b2b2b;color:#ccc}
 .tag.in{background:#12452a;color:#7ff0ae}.tag.vip{background:#4a3a0c;color:var(--gold)}.tag.no{background:#4a1118;color:#ff9aa5}
 .mod{position:fixed;inset:0;background:rgba(0,0,0,.85);display:none;align-items:flex-start;justify-content:center;padding:16px;overflow:auto;z-index:5}.mod.on{display:flex}
@@ -46,6 +48,8 @@ a.lnk{color:#fff}
 <a class="back" href="panel.html">← Panel</a>
 <h1>Penthouse</h1><h2 id="ttl">Reservas</h2>
 <div class="row" style="margin-bottom:10px"><input type="date" id="dia"><button class="g" id="nueva" style="flex:none" data-ico="plus">Nueva reserva</button></div>
+<div class="sw" id="sw" style="display:none"><button class="g on" id="vN">Reservas de la noche</button><button class="g" id="vR">Clientes de RPs</button></div>
+<div id="rpf" style="display:none" class="row"><input id="rpq" placeholder="Filtrar por RP (usuario)" maxlength="30" autocapitalize="none"></div>
 <div id="msg"></div><div id="list"></div>
 <p class="note" id="nt">Cada reserva genera un ticket (código) que queda ligado a la ficha del cliente. Aquí se crean y se marcan; en la puerta la hostess las ve y marca quién llegó.</p>
 </div>
@@ -84,7 +88,7 @@ if(ES_RP){$("ttl").textContent="Registrar cliente";$("nueva").textContent="Nuevo
   document.querySelector(".note:last-of-type")&&0}
 else{$("g-ack").style.display="none"}
 const ST={solicitud:"Solicitud",reservada:"Espera",llego:"Llegó",no_llego:"No llegó"};
-const TAGS={solicitud:"Falta confirmar mesa",reservada:"Confirmada",llego:"Llegó",no_llego:"No llegó"};
+const TAGS={solicitud:"Falta confirmar mesa",reservada:"Confirmada",llego:"Llegó",no_llego:"No llegó",cancelada:"Cancelada"};
 async function loadRp(){
   $("msg").textContent="Cargando…";const box=$("list");box.textContent="";
   try{
@@ -93,34 +97,56 @@ async function loadRp(){
     $("msg").textContent=r.lista.length?"Tus clientes (esta semana y próximas noches)":"Aún no has registrado clientes. Toca “Nuevo cliente”.";
     r.lista.forEach(x=>{
       const d=el("div",null,"it");d.style.cursor="default";
-      const l=el("div",x.titular);l.appendChild(el("small",fecha(x.noche)+" · "+x.personas+" personas"+(x.mesa?" · mesa "+x.mesa:"")));d.appendChild(l);
+      const l=el("div",x.titular);l.appendChild(el("small",fecha(x.noche)+" · "+x.personas+" personas"+(x.mesa?" · mesa "+x.mesa:"")));if(x.aviso)l.appendChild(el("small","Último cambio: "+x.aviso+(x.aviso_por?" · por "+x.aviso_por:"")+(x.aviso_hora?" · "+x.aviso_hora:"")));
+      d.appendChild(l);
       d.appendChild(el("span",TAGS[x.estado]||x.estado,"tag"+(x.estado==="llego"?" in":x.estado==="no_llego"?" no":"")));
       if(x.codigo){const b=el("button","Ver pase","g");b.style.cssText="padding:8px 12px;font-size:12px;margin-left:6px";b.onclick=()=>PHP.mostrar({codigo:x.codigo,nombre:x.titular,noche:x.noche,rp:PHE.user&&PHE.user().usuario,titulo:"Pase de "+x.titular});d.appendChild(b)}
       box.appendChild(d)});
   }catch(e){$("msg").textContent="Sin conexión. Intenta de nuevo."}
 }
+let VISTA="n";
+async function loadRpAdm(){
+  $("msg").textContent="Cargando…";const box=$("list");box.textContent="";
+  try{
+    const r=await api("reservas_rp",$("rpq").value.trim().toLowerCase());
+    if(!r.ok){$("msg").textContent=r.msg||"No se pudo cargar";return}
+    $("msg").textContent=r.lista.length?r.lista.length+" clientes registrados por RPs (últimos 14 días y próximos)":"Ningún RP ha registrado clientes todavía.";
+    r.lista.forEach(x=>{
+      const d=el("div",null,"it col");d.style.cursor="default";d.style.alignItems="flex-start";
+      const l=el("div","RP "+x.rp+" · "+x.titular);
+      l.appendChild(el("small",fecha(x.noche)+" · "+x.personas+" personas"+(x.mesa?" · mesa "+x.mesa:"")+(x.entro?" · ya entró":"")));
+      if(x.telefono)l.appendChild(el("small","📞 "+x.telefono));
+      if(x.aviso)l.appendChild(el("small","Último cambio: "+x.aviso+(x.aviso_por?" · por "+x.aviso_por:"")+(x.aviso_hora?" · "+x.aviso_hora:"")));
+      d.appendChild(l);
+      d.appendChild(el("span",TAGS[x.estado]||x.estado,"tag"+(x.estado==="llego"||x.entro?" in":x.estado==="no_llego"||x.estado==="cancelada"?" no":"")));
+      box.appendChild(d)});
+  }catch(e){$("msg").textContent="Sin conexión. Intenta de nuevo."}
+}
+function vista(v){VISTA=v;$("vN").classList.toggle("on",v==="n");$("vR").classList.toggle("on",v==="r");$("rpf").style.display=v==="r"?"flex":"none";$("dia").parentNode.style.display=v==="r"?"none":"flex";load()}
+if(!ES_RP&&window.PHE&&(PHE.isAdmin()||PHE.rol()==="gerente")){$("sw").style.display="flex";$("vN").onclick=()=>vista("n");$("vR").onclick=()=>vista("r");let tq;$("rpq").oninput=()=>{clearTimeout(tq);tq=setTimeout(load,400)}}
 async function load(){
   if(ES_RP)return loadRp();
+  if(VISTA==="r")return loadRpAdm();
   $("msg").textContent="Cargando…";const box=$("list");box.textContent="";
   try{
     const r=await api("reservas",null,{noche:$("dia").value});
     if(!r.ok){$("msg").textContent=r.msg||"No se pudo cargar";return}
     $("msg").textContent=r.lista.length?r.lista.length+" reservas":"Sin reservas para esta noche.";
     r.lista.forEach(x=>{
-      const d=el("div",null,"it");d.style.cursor="default";d.style.alignItems="flex-start";
+      const d=el("div",null,"it col");d.style.cursor="default";d.style.alignItems="flex-start";
       const l=el("div",(x.mesa?"Mesa "+x.mesa+" · ":"")+x.titular);
       l.appendChild(el("small",x.personas+" personas"+(x.hora?" · "+x.hora:"")+(x.rp?" · RP "+x.rp:"")+(x.consumo?" · "+x.consumo:"")+" · ticket "+x.ticket));
       if(x.estado==="solicitud")l.appendChild(el("small","Solicitud desde la web: asigna mesa y confirma, luego avísale por WhatsApp"));
       if(x.nota)l.appendChild(el("small",x.nota));
       if(x.telefono){const a=el("a","📞 "+x.telefono,"lnk");a.href="tel:"+x.telefono.replace(/\s/g,"");a.style.fontSize="13px";l.appendChild(a)}
       if(x.ck){const a=el("a","Ver ficha del cliente","lnk");a.href="clientes.html?c="+x.ck;a.style.cssText="display:block;font-size:12px;color:var(--mu);margin-top:4px";l.appendChild(a)}
-      d.appendChild(l);
+      d.appendChild(l);const ctl=el("div",null,"ctl");d.appendChild(ctl);
       const s=el("select");s.style.cssText="width:auto;margin:0;padding:8px";
       [["solicitud","Solicitud"],["reservada","Espera"],["llego","Llegó"],["no_llego","No llegó"],["cancelada","Cancelar reserva"]].forEach(o=>{const op=el("option",o[1]);op.value=o[0];s.appendChild(op)});
       s.value=x.estado;
       s.onchange=async()=>{if(s.value==="cancelada"&&!confirm("¿Cancelar esta reserva?")){s.value=x.estado;return}const q=await api("reserva_estado",null,null,{id:x.id,estado:s.value});if(!q.ok)$("msg").textContent=q.msg||"Error";load()};
-      d.appendChild(s);
-      if(window.PHE&&(PHE.isAdmin()||PHE.rol()==="gerente")){const sol=x.estado==="solicitud";const e=el("button",sol?"Confirmar":"Editar",sol?"":"g");e.style.cssText="padding:8px 12px;min-height:38px;font-size:12px;margin-left:6px";e.onclick=()=>PHE.reserva(Object.assign({noche:$("dia").value},x,sol?{estado:"reservada"}:{}),load);d.appendChild(e)}
+      ctl.appendChild(s);
+      if(window.PHE&&(PHE.isAdmin()||PHE.rol()==="gerente")){const sol=x.estado==="solicitud";const e=el("button",sol?"Confirmar":"Editar",sol?"":"g");e.style.cssText="padding:8px 12px;min-height:38px;font-size:12px;margin-left:6px";e.onclick=()=>PHE.reserva(Object.assign({noche:$("dia").value},x,sol?{estado:"reservada"}:{}),load);ctl.appendChild(e)}
       box.appendChild(d);
     });
   }catch(e){$("msg").textContent="Sin conexión. Intenta de nuevo."}
