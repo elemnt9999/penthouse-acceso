@@ -7,48 +7,76 @@
 <title>Penthouse · Mi panel</title>
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800&display=swap" rel="stylesheet">
 <style>
-:root{--red:#CA0215;--bg:#070707;--card:#141414;--line:#2a2a2a;--mu:#9b9b9b;--ok:#1fa85a}
+@font-face{font-family:PenthouseDisplay;src:url(phfont-PenthouseDisplay-Bold.otf) format("opentype");font-weight:700;font-display:swap}
+:root{--red:#CA0215;--bg:#08080A;--card:#121216;--line:#24242B;--mu:#8C8C96;--ok:#19C37D;--warn:#F5A524;--d:PenthouseDisplay,Montserrat,system-ui,sans-serif}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:#fff;font-family:Montserrat,system-ui,sans-serif}
-.wrap{max-width:720px;margin:0 auto;padding:22px 18px 60px}
-.logo{display:block;width:min(320px,66vw);height:auto;margin:10px auto 22px}@media(min-width:900px){.logo{width:400px}}
-h1{font-size:13px;letter-spacing:.2em;text-transform:uppercase;color:var(--red);margin:0 0 4px}
-h2{font-size:28px;margin:0 0 6px}
-h3{font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--mu);margin:28px 0 10px}
-.sub{color:var(--mu);font-size:14px;margin:0 0 20px}
-input,select{width:100%;background:var(--card);border:1.5px solid var(--line);border-radius:10px;padding:13px 14px;color:#fff;font:600 16px Montserrat,sans-serif;margin-bottom:12px}
+body{margin:0;background:var(--bg);color:#F4F4F5;font-family:Montserrat,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{max-width:760px;margin:0 auto;padding:8px 18px 70px}
+.logo{display:block;width:min(240px,58vw);height:auto;margin:14px auto 22px}@media(min-width:900px){.logo{width:300px}}
+h1{font-size:13px;font-weight:600;color:var(--mu);margin:0 0 4px}
+h2{font:700 34px/1.02 var(--d);letter-spacing:.01em;margin:0 0 6px}
+h3{font-size:13px;font-weight:700;color:var(--mu);margin:30px 0 10px}
+.sub{color:var(--mu);font-size:14px;margin:0 0 20px;line-height:1.5}
+input,select{width:100%;background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:14px;color:#fff;font:600 16px Montserrat,sans-serif;margin-bottom:12px}
 input:focus,select:focus{outline:0;border-color:var(--red)}
-button{border:0;border-radius:10px;padding:13px 18px;background:var(--red);color:#fff;font:800 13px Montserrat,sans-serif;letter-spacing:.08em;text-transform:uppercase;cursor:pointer}
-button.g{background:transparent;border:1.5px solid var(--line)}
-button.s{padding:8px 12px;font-size:11px}
+button{border:0;border-radius:12px;padding:14px 20px;background:var(--red);color:#fff;font:700 14px Montserrat,sans-serif;cursor:pointer;min-height:46px}
+button.g{background:transparent;border:1.5px solid var(--line);color:#E7E7EA}
+button.s{padding:8px 14px;font-size:12.5px;min-height:38px}
 button:disabled{opacity:.5}
+button:focus-visible,a:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .err{color:#ffb3ba;font-weight:600;font-size:14px;min-height:20px;margin:6px 0}
 .okm{color:#5ee08e;font-weight:600;font-size:14px;margin:6px 0}
-.top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:6px}
-.badge{display:inline-block;background:#222;border:1px solid var(--line);border-radius:99px;padding:4px 10px;font-size:11px;letter-spacing:.12em;text-transform:uppercase;font-weight:800;color:#e8c066}
-.tile{display:block;text-decoration:none;color:#fff;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:10px}
-.tile b{display:block;font-size:18px;margin-bottom:3px}.tile span{color:var(--mu);font-size:13px}
-.tile:active{border-color:var(--red)}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:6px}
+.badge{display:inline-block;background:#222;border:1px solid var(--line);border-radius:99px;padding:4px 10px;font-size:11px;font-weight:700;color:#e8c066}
+/* ---- inicio ---- */
+.hello{font-size:14px;color:var(--mu);font-weight:500;margin-bottom:2px}
+#hNom{font-size:clamp(38px,11vw,56px);margin:0 0 10px}
+.who{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mu);font-weight:600;flex-wrap:wrap}
+.role{display:inline-flex;align-items:center;gap:7px;color:#fff;background:var(--card);border:1px solid var(--line);border-radius:99px;padding:5px 12px 5px 10px;font-weight:700}
+.role::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--red)}
+.tonight{margin:26px 0 18px;padding:20px 0 6px;border-top:1px solid var(--line)}
+.tonight .lb{font-size:14px;font-weight:600;color:var(--mu)}
+.big{display:flex;align-items:flex-end;gap:14px;margin:6px 0 12px}
+.big b{font:700 clamp(92px,28vw,140px)/.8 var(--d);letter-spacing:-.01em;color:#fff}
+.big span{padding-bottom:8px;font-size:15px;font-weight:600;color:#C9C9D1;line-height:1.35}
+.bar{height:6px;border-radius:99px;background:#1d1d24;overflow:hidden}.bar i{display:block;height:100%;background:var(--red);border-radius:99px;transition:width .7s cubic-bezier(.2,.8,.2,1)}
+.facts{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.facts a{display:inline-flex;align-items:center;gap:7px;color:#E7E7EA;text-decoration:none;font-size:13px;font-weight:600;background:var(--card);border:1px solid var(--line);border-radius:99px;padding:8px 14px}
+.facts a .phi{color:var(--red)}
+.door{position:relative;display:flex;align-items:center;justify-content:space-between;gap:14px;overflow:hidden;text-decoration:none;color:#fff;background:var(--red);border-radius:22px;padding:24px 22px;margin-bottom:12px;min-height:116px}
+.door::after{content:"";position:absolute;right:-6px;top:0;bottom:0;width:36%;opacity:.22;background:repeating-linear-gradient(0deg,#fff 0 7px,transparent 7px 20px);-webkit-mask:linear-gradient(90deg,transparent,#000 60%);mask:linear-gradient(90deg,transparent,#000 60%);pointer-events:none}
+.door b{display:block;font:700 34px/1 var(--d);letter-spacing:.01em}.door span{display:block;font-size:13.5px;font-weight:500;opacity:.92;margin-top:6px}
+.door .phi{width:34px;height:34px;flex:none;position:relative;z-index:1}
+.door:active{transform:scale(.985)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}@media(min-width:760px){.grid{grid-template-columns:repeat(3,1fr)}}
+.tile{display:block;text-decoration:none;color:#fff;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;min-height:112px}
+.tile .phi{width:24px;height:24px;color:var(--red);display:block;margin-bottom:14px}
+.tile b{display:block;font-size:15.5px;font-weight:700;margin-bottom:3px;line-height:1.2}.tile span{color:var(--mu);font-size:12.5px;line-height:1.4;display:block}
+.tile:hover{border-color:#3a3a44}.tile:active{border-color:var(--red)}
+.grid .tile:last-child:nth-child(odd){grid-column:1/-1;min-height:0}
+@media(min-width:760px){.grid .tile:last-child:nth-child(odd){grid-column:auto;min-height:112px}}
 .kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:10px}
-.k{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
-.k b{display:block;font-size:30px;font-weight:800}.k span{font-size:12px;color:var(--mu);font-weight:600}
+.k{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}
+.k b{display:block;font:700 40px/1 var(--d)}.k span{font-size:12px;color:var(--mu);font-weight:600}
 .k.e b{color:#5ee08e}
 table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
 th,td{padding:11px 12px;text-align:left;font-size:14px;border-bottom:1px solid var(--line)}
-th{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--mu);font-weight:700}
+th{font-size:12px;color:var(--mu);font-weight:700}
 tr:last-child td{border-bottom:0}
 td.r,th.r{text-align:right}
-.st{font-weight:800;font-size:12px;text-transform:uppercase;letter-spacing:.06em}.st.y{color:#5ee08e}.st.n{color:var(--mu)}
-.lnk{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
-.lnk canvas{background:#fff;border-radius:8px;padding:6px}
+.st{font-weight:800;font-size:12px}.st.y{color:#5ee08e}.st.n{color:var(--mu)}
+.lnk{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.lnk canvas{background:#fff;border-radius:10px;padding:6px}
 .lnk input{margin:0 0 10px;font-size:13px}
 .row{display:flex;gap:8px;flex-wrap:wrap}
 .mod{position:fixed;inset:0;background:rgba(0,0,0,.8);display:none;align-items:center;justify-content:center;padding:18px;z-index:5}.mod.on{display:flex}
-.box{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px;width:100%;max-width:360px}
-.box h2{font-size:22px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:22px;width:100%;max-width:360px}
+.box h2{font-size:26px}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.demo{font-size:11px;color:#e0a100;font-weight:700;letter-spacing:.1em;text-transform:uppercase;margin-bottom:10px}
+.demo{font-size:12px;color:var(--warn);font-weight:700;margin-bottom:10px}
 .note{color:var(--mu);font-size:12.5px;line-height:1.5;margin-top:12px}
+.sitelnk{display:inline-flex;align-items:center;gap:8px;margin:26px 0 0;color:var(--mu);font-size:13px;font-weight:600;text-decoration:none;border-bottom:1px solid var(--line);padding-bottom:3px}.sitelnk:hover{color:#fff}
+@media(prefers-reduced-motion:reduce){.bar i{transition:none}.door:active{transform:none}}
 .hid{display:none}
 </style>
 <script src="config.js"></script>
@@ -74,8 +102,10 @@ td.r,th.r{text-align:right}
 
 <!-- INICIO -->
 <div id="vHome" class="hid">
-  <div class="top"><div><h1 id="hRol"></h1><h2 id="hNom"></h2></div><div class="row"><button class="g s" id="bPin">Mi PIN</button><button class="g s" id="bOut">Salir</button></div></div>
-  <div id="hTiles"></div>
+  <div class="top"><div><div class="hello" id="hHi"></div><h2 id="hNom"></h2><div class="who"><span class="role" id="hRol"></span><span id="hFecha"></span></div></div><div class="row"><button class="g s" id="bPin">Mi PIN</button><button class="g s" id="bOut">Salir</button></div></div>
+  <section class="tonight hid" id="tonight"></section>
+  <div id="hDoor"></div>
+  <div class="grid" id="hTiles"></div>
   <div id="vRp" class="hid"></div>
 </div>
 
@@ -2439,24 +2469,63 @@ $("fLogin").onsubmit=async e=>{
 
 /* ---- inicio por rol ---- */
 const TICO={"puerta.html":"scan","contenido.html":"image","reporte.html":"chart","reservas.html":"calendar","clientes.html":"users","rifa.html":"ticket","Equipo":"shield","Bitácora":"list"};
-function tile(href,t,s,fn){const a=el("a",null,"tile");a.href=href||"#";a.insertAdjacentHTML("afterbegin",PHI.i(TICO[href]||TICO[t]||"home",26));a.appendChild(el("b",t));a.appendChild(el("span",s));if(fn)a.onclick=ev=>{ev.preventDefault();fn()};return a}
+function tile(href,t,s,fn){const a=el("a",null,"tile");a.href=href||"#";a.insertAdjacentHTML("afterbegin",PHI.i(TICO[href]||TICO[t]||"home",24));a.appendChild(el("b",t));a.appendChild(el("span",s));if(fn)a.onclick=ev=>{ev.preventDefault();fn()};return a}
+const saludo=()=>{const h=new Date().getHours();return h>=19||h<5?"Buenas noches":h<12?"Buenos días":"Buenas tardes"};
+const hoyCorto=()=>new Date().toLocaleDateString("es-MX",{weekday:"long",day:"numeric",month:"long"});
 function home(){
   show("vHome");PHI.refreshDock();
-  $("hRol").textContent=ROLES[me.rol];$("hNom").textContent=me.nombre;
-  const t=$("hTiles");t.textContent="";$("vRp").classList.add("hid");
-  if(me.rol==="hostess"||me.rol==="gerente"||me.rol==="admin")t.appendChild(tile("puerta.html","Puerta","Escanear pases, reservas y croquis de hoy"));
-  if(me.rol!=="hostess")t.appendChild(tile("contenido.html","Contenido de la semana","Flyers, videos e historias para descargar y compartir"));
+  $("hHi").textContent=saludo();$("hNom").textContent=String(me.nombre||"").trim().split(/\s+/)[0];
+  $("hRol").textContent=ROLES[me.rol];$("hFecha").textContent=hoyCorto();
+  const t=$("hTiles");t.textContent="";$("vRp").classList.add("hid");$("hDoor").textContent="";
+  if(me.rol==="hostess"||me.rol==="gerente"||me.rol==="admin"){
+    const d=el("a",null,"door");d.href="puerta.html";const w=el("div");w.append(el("b","Abrir puerta"),el("span","Escanear pases, lista y reservas de hoy"));d.appendChild(w);d.insertAdjacentHTML("beforeend",PHI.i("scan",34));$("hDoor").appendChild(d);
+  }
+  if(me.rol!=="hostess")t.appendChild(tile("contenido.html","Contenido de la semana","Flyers y videos para compartir"));
   if(me.rol==="gerente"||me.rol==="admin"){
-    t.appendChild(tile("reporte.html","Reporte de la noche","Por RP, por origen y correcciones después del corte"));
-    t.appendChild(tile("reservas.html","Reservas","Crear reservas con ticket y marcar quién llegó"));
-    t.appendChild(tile("clientes.html","Clientes y RPs","Ficha de cada cliente y de cada RP, con su historial"));
-    t.appendChild(tile("rifa.html","Sorteo Golden Ticket","Elegir al ganador entre quienes entraron"));
+    t.appendChild(tile("reporte.html","Reporte de la noche","Por RP y correcciones"));
+    t.appendChild(tile("reservas.html","Reservas","Crear y marcar quién llegó"));
+    t.appendChild(tile("clientes.html","Clientes y RPs","Fichas e historial"));
+    t.appendChild(tile("rifa.html","Sorteo Golden Ticket","Ganador entre quienes entraron"));
   }
   if(me.rol==="admin"){
-    t.appendChild(tile("#","Equipo","Agregar o quitar personas, cambiar PIN",team));
-    t.appendChild(tile("#","Bitácora","Quién hizo qué: entradas, correcciones, sorteos",bitacora));
+    t.appendChild(tile("#","Equipo","Personas y PIN",team));
+    t.appendChild(tile("#","Bitácora","Quién hizo qué",bitacora));
   }
-  if(me.rol==="rp")rp();
+  const sw=el("a","Ver el sitio web",null);sw.href="sitio.html";sw.className="sitelnk";sw.insertAdjacentHTML("afterbegin",PHI.i("globe",16));
+  const old=document.querySelector("#vHome .sitelnk");if(old)old.remove();$("vHome").appendChild(sw);
+  if(me.rol==="rp")rp();else tonight();
+}
+
+/* ---- Resumen de esta noche (gerente, admin y hostess) ---- */
+let tseq=0;
+async function tonight(){
+  const my=++tseq;const box=$("tonight");box.classList.add("hid");box.textContent="";
+  try{
+    let ent=0,tot=0,cumples=0,res=0;
+    if(me.rol==="hostess"){
+      const r=await api("lista");if(!r.ok)return;tot=r.lista.length;ent=r.lista.filter(x=>x.estado==="entró").length;
+    }else{
+      const [r,rs,cl]=await Promise.all([api("report"),api("reservas").catch(()=>null),api("clientes").catch(()=>null)]);
+      if(!r.ok)return;ent=r.entraron;tot=r.total;
+      if(rs&&rs.ok)res=rs.lista.length;
+      if(cl&&cl.ok){const h=new Date(),m=h.getMonth()+1,d=h.getDate();cumples=cl.lista.filter(x=>{const q=/^\d{4}-(\d\d)-(\d\d)/.exec(x.nacimiento||"");return q&&+q[1]===m&&+q[2]===d}).length}
+    }
+    if(my!==tseq)return;
+    box.textContent="";
+    box.appendChild(el("div","Esta noche","lb"));
+    const big=el("div",null,"big");big.appendChild(el("b",String(ent)));
+    big.appendChild(el("span",tot?(ent===1?"entró":"entraron")+" de "+tot+(tot===1?" registrado":" registrados"):"Todavía no hay registros"));box.appendChild(big);
+    const bar=el("div",null,"bar"),fl=el("i");fl.style.width="0%";bar.appendChild(fl);box.appendChild(bar);
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{fl.style.width=(tot?Math.round(100*ent/tot):0)+"%"}));
+    if(me.rol!=="hostess"){
+      const f=el("div",null,"facts");
+      const chip=(href,ico,txt)=>{const a=el("a");a.href=href;a.insertAdjacentHTML("afterbegin",PHI.i(ico,16));a.appendChild(document.createTextNode(txt));f.appendChild(a)};
+      chip("reservas.html","calendar",res+(res===1?" reserva":" reservas")+" hoy");
+      chip("clientes.html?b=hoy","cake",cumples+(cumples===1?" cumpleaños":" cumpleaños")+" hoy");
+      box.appendChild(f);
+    }
+    box.classList.remove("hid");
+  }catch(e){}
 }
 
 /* ---- RP: solo lo suyo ---- */

@@ -84,7 +84,7 @@ function cumple(n){
   const h=hoyD();let nx=new Date(h.getFullYear(),mo-1,d);if(nx<h)nx=new Date(h.getFullYear()+1,mo-1,d);
   return{m:mo,d:d,dias:Math.round((nx-h)/864e5),edad:nx.getFullYear()-y};
 }
-let FB="",FM="",FO={},ALL=[],ALLQ="";
+let FB=new URLSearchParams(location.search).get("b")==="hoy"?"hoy":"",FM="",FO={},ALL=[],ALLQ="";
 function parseQ(q){ // "14/12", "14-12" o nombre de mes -> filtro de cumpleaños
   const t=norm(q.trim());let m;
   if((m=/^(\d{1,2})[\/-](\d{1,2})$/.exec(t)))return{d:+m[1],m:+m[2]};
@@ -136,7 +136,7 @@ async function loadList(){
     ALL=r.lista;ALLQ=texto;
     if(mode==="r"){const q=qq.toLowerCase();if(q)ALL=ALL.filter(x=>x.rp.includes(q))}
     $("flt").style.display=mode==="c"?"":"none";
-    paint();
+    sync();paint();
   }catch(e){$("msg").textContent="Sin conexión. Intenta de nuevo."}
 }
 document.querySelectorAll("#chB button").forEach(b=>b.onclick=()=>{FB=FB===b.dataset.f?"":b.dataset.f;FM="";$("mesSel").value="";$("mesSel").classList.remove("on");sync();paint()});

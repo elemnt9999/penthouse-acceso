@@ -6,46 +6,60 @@
 <title>Penthouse · Puerta</title>
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&display=swap" rel="stylesheet">
 <style>
-:root{--red:#CA0215;--bg:#070707;--card:#141414;--line:#2a2a2a;--ok:#1fa85a;--no:#d7263d;--warn:#e0a100;--mu:#9b9b9b;--gold:#e8c066}
+@font-face{font-family:PenthouseDisplay;src:url(phfont-PenthouseDisplay-Bold.otf) format("opentype");font-weight:700;font-display:swap}
+:root{--red:#CA0215;--bg:#08080A;--card:#121216;--line:#24242B;--ok:#19C37D;--no:#E5384F;--warn:#F5A524;--mu:#8C8C96;--gold:#e8c066;--d:PenthouseDisplay,Montserrat,system-ui,sans-serif}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:var(--bg);color:#fff;font-family:Montserrat,system-ui,sans-serif}
 body{display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
-header{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px 14px;white-space:nowrap;border-bottom:1px solid var(--line);font-weight:800;letter-spacing:.16em;text-transform:uppercase;font-size:13px}
-header b{color:var(--red)}
-#cnt{font-size:15px;letter-spacing:.04em}
-main{flex:1;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(220px,1fr) auto auto;gap:14px;padding:14px;max-width:760px;width:100%;margin:0 auto}
-#cam{position:relative;border-radius:18px;overflow:hidden;background:#000;border:1px solid var(--line)}
+header{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 14px;white-space:nowrap;max-width:1040px;width:100%;margin:0 auto;font:700 26px/1 var(--d)}
+header b{font-weight:700}
+#cnt{font:700 14px Montserrat,sans-serif;background:var(--card);border:1px solid var(--line);border-radius:99px;padding:9px 16px;color:#fff}
+#cnt::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--ok);margin-right:9px;box-shadow:0 0 0 4px #19c37d22}
+main{flex:1;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(260px,1fr) auto auto;gap:12px;padding:6px 14px 18px;max-width:560px;width:100%;margin:0 auto}
+@media(min-width:900px){main{max-width:1040px;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);grid-template-rows:minmax(300px,1fr) auto;column-gap:22px;align-items:start}#cam{grid-row:1;grid-column:1;min-height:420px;height:100%}#res{grid-row:2;grid-column:1}#ctl{grid-row:1/3;grid-column:2}}
+#cam{position:relative;border-radius:26px;overflow:hidden;background:#000 radial-gradient(ellipse at 50% 40%,#1b1b22,#000 70%);border:1px solid var(--line)}
 video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.frame{position:absolute;inset:18%;border:3px solid #ffffffaa;border-radius:18px;box-shadow:0 0 0 999px #0006;pointer-events:none}
-#nocam{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:20px;color:#bbb;font-weight:600}
-#res{border-radius:18px;padding:18px 20px;text-align:center;background:var(--card);border:1px solid var(--line);min-height:150px;display:flex;flex-direction:column;justify-content:center;gap:6px;transition:background .15s}
+.frame{position:absolute;inset:11% 17% 22%;pointer-events:none;--c:#fff;background:linear-gradient(var(--c),var(--c)) 0 0/34px 4px,linear-gradient(var(--c),var(--c)) 0 0/4px 34px,linear-gradient(var(--c),var(--c)) 100% 0/34px 4px,linear-gradient(var(--c),var(--c)) 100% 0/4px 34px,linear-gradient(var(--c),var(--c)) 0 100%/34px 4px,linear-gradient(var(--c),var(--c)) 0 100%/4px 34px,linear-gradient(var(--c),var(--c)) 100% 100%/34px 4px,linear-gradient(var(--c),var(--c)) 100% 100%/4px 34px;background-repeat:no-repeat;filter:drop-shadow(0 0 6px #0008)}
+.frame::after{content:"";position:absolute;left:6%;right:6%;top:0;height:2px;background:var(--red);box-shadow:0 0 14px 2px var(--red);animation:scan 2.6s ease-in-out infinite alternate;opacity:.9}
+@keyframes scan{to{top:calc(100% - 2px)}}
+body.nocam .frame::after{animation:none;opacity:0}
+#nocam{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:20px 20px 70px;color:#9a9aa5;font-weight:600;font-size:15px}
+#res{border-radius:26px;padding:18px 22px;text-align:left;background:var(--card);border:1px solid var(--line);min-height:128px;display:flex;flex-direction:column;justify-content:center;gap:4px;transition:background .15s}
 #res.ok{background:var(--ok);border-color:var(--ok)}
 #res.no{background:var(--no);border-color:var(--no)}
 #res.warn{background:var(--warn);border-color:var(--warn);color:#201500}
 #res.gold{background:linear-gradient(135deg,#f3d98b,#c9962a 55%,#9a6f12);border-color:#f3d98b;color:#1c1300}
-#st{font-size:13px;font-weight:800;letter-spacing:.22em;text-transform:uppercase;opacity:.9}
-#nm{font-size:34px;font-weight:800;line-height:1.1}
+#st{font-size:14px;font-weight:700;opacity:.8}
+#nm{font:700 clamp(30px,8.5vw,44px)/1.02 var(--d);letter-spacing:.01em}
+#res:not(.ok):not(.no):not(.warn):not(.gold) #nm{color:#cfcfd6}
 #sub{font-size:16px;font-weight:600;opacity:.95}
-#act{display:none;margin-top:8px;font-size:17px;font-weight:800;background:#00000038;border-radius:12px;padding:10px;letter-spacing:.02em}
+#act{display:none;margin-top:8px;font-size:16px;font-weight:700;background:#00000038;border-radius:14px;padding:11px 14px}
 .row{display:flex;gap:10px}
-input{flex:1;min-width:0;background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:15px;color:#fff;font:700 18px Montserrat,sans-serif;outline:none;color-scheme:dark}
+input{flex:1;min-width:0;background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:15px 16px;color:#fff;font:700 18px Montserrat,sans-serif;outline:none;color-scheme:dark}
+input:focus{border-color:var(--red)}
 #code{letter-spacing:.14em;text-transform:uppercase}
-button{border:0;border-radius:12px;padding:0 22px;min-height:52px;background:var(--red);color:#fff;font:800 15px Montserrat,sans-serif;letter-spacing:.08em;text-transform:uppercase}
-button.g{background:transparent;border:1.5px solid var(--line)}
+button{border:0;border-radius:16px;padding:0 22px;min-height:54px;background:var(--red);color:#fff;font:700 15px Montserrat,sans-serif;cursor:pointer}
+button.g{background:var(--card);border:1px solid var(--line);color:#F1F1F3}
+button:focus-visible,a:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.acts button,.acts a button{width:100%;min-height:92px;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;text-align:left;padding:14px 16px;border-radius:20px;line-height:1.2;font-size:14.5px}
+.acts .phi{width:24px;height:24px;color:var(--red)}
+.acts a{text-decoration:none;display:block}
+#man button{min-width:112px}
 .ov{z-index:10;position:fixed;inset:0;background:#000e;display:none;align-items:center;justify-content:center;padding:16px;overflow:auto}
 .ov.on{display:flex}
-.box{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px;max-width:440px;width:100%;display:grid;gap:12px;margin:auto}
-.box h2{margin:0;font-size:20px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:20px;max-width:440px;width:100%;display:grid;gap:12px;margin:auto}
+.box h2{margin:0;font:700 28px/1.05 var(--d)}
 .box p{margin:0;font-size:13.5px;color:#bbb;line-height:1.5}
 .box input{font-size:16px;padding:13px}
-.demo{font-size:11px;text-align:center;color:var(--warn);font-weight:700;letter-spacing:.1em;text-transform:uppercase;margin-top:10px}
+.demo{font-size:12px;text-align:center;color:var(--warn);font-weight:700;margin-top:10px}
 #ll{max-height:46vh;overflow:auto;display:grid;gap:6px}
 .it{display:flex;justify-content:space-between;gap:10px;align-items:center;background:#0d0d0d;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-weight:700;font-size:15px}
 .it small{display:block;color:var(--mu);font-weight:600;font-size:12px}
 .tag{flex:none;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;border-radius:999px;padding:5px 10px;background:#2b2b2b;color:#ccc}
 .tag.in{background:#12452a;color:#7ff0ae}
 #qrbox{background:#fff;border-radius:14px;padding:12px;width:min(300px,70vw);margin:0 auto}
-.back{color:#fff;text-decoration:none;border:1.5px solid var(--line);border-radius:999px;padding:6px 12px;font-size:12px;letter-spacing:.06em;margin-right:8px;white-space:nowrap}
+.back{display:inline-flex;align-items:center;justify-content:center;width:42px;height:42px;color:#fff;text-decoration:none;background:var(--card);border:1px solid var(--line);border-radius:50%;margin-right:10px;vertical-align:4px;font:700 18px Montserrat,sans-serif}
 #resov .box{max-width:520px}
 #crov .box{max-width:560px}
 #crsvg{width:100%;background:#0d0d0d;border:1px solid var(--line);border-radius:12px;display:block}
@@ -54,6 +68,7 @@ button.g{background:transparent;border:1.5px solid var(--line)}
 #crinfo{min-height:62px;background:#0d0d0d;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:14px;font-weight:700;line-height:1.4}
 #crinfo small{display:block;color:var(--mu);font-weight:600;font-size:12px}
 .simtag{font-size:11px;color:var(--warn);font-weight:800;letter-spacing:.1em;text-transform:uppercase}
+@media(prefers-reduced-motion:reduce){.frame::after{animation:none}}
 </style>
 <script src="config.js"></script>
 <script src="ph-supabase.js"></script>
@@ -61,16 +76,20 @@ button.g{background:transparent;border:1.5px solid var(--line)}
 <script defer src="ph-ui.js"></script>
 <script src="club.js"></script>
 </head>
-<body>
-<header><span><a href="panel.html" class="back">← Panel</a> Penthouse <b>· Puerta</b></span><span id="cnt">0 entradas</span></header>
+<body class="nocam">
+<header><span><a href="panel.html" class="back" aria-label="Volver al panel">←</a>Puerta</span><span id="cnt">0 entradas</span></header>
 <main>
   <div id="cam"><video id="v" playsinline muted></video><div class="frame"></div><div id="nocam">Cámara apagada</div><button id="camtog" type="button" class="g" data-ico="camera" style="position:absolute;left:50%;bottom:12px;transform:translateX(-50%);background:#000a;z-index:1;white-space:nowrap;min-height:44px">Encender cámara</button></div>
   <div id="res"><div id="st">Listo</div><div id="nm">Escanea un pase</div><div id="sub"></div><div id="act"></div></div>
-  <div>
+  <div id="ctl">
     <form id="man" class="row"><input id="code" placeholder="Código del pase" maxlength="8" autocomplete="off" autocapitalize="characters"><button data-ico="check">Validar</button></form>
-    <div class="row" style="margin-top:10px"><button class="g" id="open-list" type="button" style="flex:1" data-ico="list">Lista de hoy</button><button class="g" id="open-qr" type="button" style="flex:1" data-ico="qr">QR para registrarse</button></div>
-    <div class="row" style="margin-top:10px"><button class="g" id="open-rs" type="button" style="flex:1" data-ico="calendar">Reservas</button><button class="g" id="open-cr" type="button" style="flex:1" data-ico="map">Croquis de mesas</button></div>
-    <div class="row" id="gerrow" style="margin-top:10px;display:none"><a href="clientes.html?from=puerta" style="flex:1;text-decoration:none"><button class="g" type="button" style="width:100%" data-ico="users">Clientes</button></a><a href="reservas.html" style="flex:1;text-decoration:none"><button class="g" type="button" style="width:100%" data-ico="calplus">Crear reservas</button></a></div>
+    <div class="acts">
+      <button class="g" id="open-list" type="button" data-ico="list">Lista de hoy</button>
+      <button class="g" id="open-qr" type="button" data-ico="qr">QR para registrarse</button>
+      <button class="g" id="open-rs" type="button" data-ico="calendar">Reservas</button>
+      <button class="g" id="open-cr" type="button" data-ico="map">Croquis de mesas</button>
+    </div>
+    <div class="acts" id="gerrow" style="display:none"><a href="clientes.html?from=puerta"><button class="g" type="button" data-ico="users">Clientes</button></a><a href="reservas.html"><button class="g" type="button" data-ico="calplus">Crear reservas</button></a></div>
     <div class="demo" id="demo" style="display:none">Modo demo: sin conexión a la hoja</div>
   </div>
 </main>
@@ -2431,7 +2450,7 @@ let KEY="";try{KEY=localStorage.getItem(KK)||""}catch(e){}
 const demo=!CONFIG.endpoint;
 if(demo)$("demo").style.display="block";
 if(!KEY&&!demo)location.href="panel.html";
-if(!demo)fetch(CONFIG.endpoint+"?action=ping&key="+encodeURIComponent(KEY)).then(r=>r.json()).then(r=>{if(r.ok&&(r.rol==="admin"||r.rol==="gerente"))$("gerrow").style.display="flex"}).catch(()=>{});
+if(!demo)fetch(CONFIG.endpoint+"?action=ping&key="+encodeURIComponent(KEY)).then(r=>r.json()).then(r=>{if(r.ok&&(r.rol==="admin"||r.rol==="gerente"))$("gerrow").style.display="grid"}).catch(()=>{});
 $("keyf").onsubmit=e=>{e.preventDefault();KEY=$("key").value.trim();if(!KEY)return;try{localStorage.setItem(KK,KEY)}catch(x){}$("setup").classList.remove("on")};
 const api=(action,extra)=>fetch(CONFIG.endpoint+"?action="+action+(extra||"")+"&key="+encodeURIComponent(KEY)).then(r=>r.json());
 
@@ -2630,12 +2649,12 @@ let stream=null;
 async function camOn(){
   try{
     stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"},width:{ideal:1280}},audio:false});
-    v.srcObject=stream;await v.play();$("nocam").style.display="none";$("camtog").innerHTML=PHI.i("cameraoff")+"Apagar cámara";
+    v.srcObject=stream;await v.play();document.body.classList.remove("nocam");$("nocam").style.display="none";$("camtog").innerHTML=PHI.i("cameraoff")+"Apagar cámara";
   }catch(e){stream=null;$("nocam").innerHTML="No se pudo abrir la cámara.<br>Escribe el código del pase abajo.";$("nocam").style.display="flex";$("camtog").innerHTML=PHI.i("camera")+"Encender cámara"}
 }
 function camOff(){
   if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;v.srcObject=null;
-  $("nocam").innerHTML="Cámara apagada";$("nocam").style.display="flex";$("camtog").innerHTML=PHI.i("camera")+"Encender cámara";
+  document.body.classList.add("nocam");$("nocam").innerHTML="Cámara apagada";$("nocam").style.display="flex";$("camtog").innerHTML=PHI.i("camera")+"Encender cámara";
 }
 $("camtog").onclick=()=>stream?camOff():camOn();
 camOff();loop();
