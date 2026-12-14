@@ -14,7 +14,10 @@ body{display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(s
 header{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 14px;white-space:nowrap;max-width:1040px;width:100%;margin:0 auto;font:700 26px/1 var(--d)}
 header b{font-weight:700}
 #cnt{font:700 14px Montserrat,sans-serif;background:var(--card);border:1px solid var(--line);border-radius:99px;padding:9px 16px;color:#fff}
-#cnt::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--ok);margin-right:9px;box-shadow:0 0 0 4px #19c37d22}
+#cnt{display:inline-flex;align-items:center;gap:16px}
+#cnt b{font:inherit;display:inline-flex;align-items:center;gap:8px;font-variant-numeric:tabular-nums}
+#cnt b::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 4px #19c37d22}
+#cnt b.pend::before{background:#f5b301;box-shadow:0 0 0 4px #f5b30122}
 main{flex:1;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(260px,1fr) auto auto;gap:12px;padding:6px 14px 18px;max-width:560px;width:100%;margin:0 auto}
 @media(min-width:900px){main{max-width:1040px;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);grid-template-rows:minmax(300px,1fr) auto;column-gap:22px;align-items:start}#cam{grid-row:1;grid-column:1;min-height:420px;height:100%}#res{grid-row:2;grid-column:1}#ctl{grid-row:1/3;grid-column:2}}
 #cam{position:relative;border-radius:26px;overflow:hidden;background:#000 radial-gradient(ellipse at 50% 40%,#1b1b22,#000 70%);border:1px solid var(--line)}
@@ -77,7 +80,7 @@ button:focus-visible,a:focus-visible{outline:2px solid #fff;outline-offset:2px}
 <script src="club.js"></script>
 </head>
 <body class="nocam">
-<header><span><a href="panel.html" class="back" aria-label="Volver al panel">←</a>Puerta</span><span id="cnt">0 entradas</span></header>
+<header><span><a href="panel.html" class="back" aria-label="Volver al panel">←</a>Puerta</span><span id="cnt" aria-label="Entraron y pendientes"><b id="cIn" title="Ya entraron">0</b><b id="cPe" class="pend" title="Pendientes por entrar">0</b></span></header>
 <main>
   <div id="cam"><video id="v" playsinline muted></video><div class="frame"></div><div id="nocam">Cámara apagada</div><button id="camtog" type="button" class="g" data-ico="camera" style="position:absolute;left:50%;bottom:12px;transform:translateX(-50%);background:#000a;z-index:1;white-space:nowrap;min-height:44px">Encender cámara</button></div>
   <div id="res"><div id="st">Listo</div><div id="nm">Escanea un pase</div><div id="sub"></div><div id="act"></div></div>
@@ -2461,11 +2464,11 @@ function paint(cls,st,nm,sub,act,hold){
   clearTimeout(clearT);if(!hold)clearT=setTimeout(()=>paint("","Listo","Escanea un pase",""),3500);
   try{navigator.vibrate&&navigator.vibrate(cls==="ok"||cls==="gold"?80:[160,90,160])}catch(e){}
 }
-function setCount(n){total=n;$("cnt").textContent=n+(n===1?" entrada":" entradas")}
+function setCount(n,p){total=n;$("cIn").textContent=n;if(typeof p==="number")$("cPe").textContent=p}
 /* El contador sale de la lista real de hoy: al abrir, cada 15 s y al volver a la pestaña (no solo al escanear en este teléfono) */
 async function syncCount(){
   if(demo)return;
-  try{const r=await api("lista");if(r&&r.ok&&Array.isArray(r.lista))setCount(r.lista.filter(x=>x.estado==="entró").length)}catch(e){}
+  try{const r=await api("lista");if(r&&r.ok&&Array.isArray(r.lista)){const en=r.lista.filter(x=>x.estado==="entró").length;setCount(en,r.lista.length-en)}}catch(e){}
 }
 setInterval(syncCount,15000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)syncCount()});
