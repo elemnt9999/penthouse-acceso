@@ -74,9 +74,9 @@ begin
 
   ok_acc := case u.rol
     when 'hostess' then array['ping','validate','lista','mi_pin','reservas','reserva_estado']
-    when 'rp'      then array['ping','mis','mi_pin','contenido','reserva_crear','mis_reservas']
-    when 'gerente' then array['ping','validate','lista','report','corregir','participantes','ganador','mi_pin','clientes','cliente','cliente_nota','rps','rp_ficha','rp_nota','noche_rp','contenido','contenido_add','contenido_estado','reservas','reserva_crear','reserva_estado','reserva_editar','contenido_editar','reservas_rp']
-    else array['ping','validate','lista','report','corregir','participantes','ganador','mi_pin','clientes','cliente','cliente_nota','rps','rp_ficha','rp_nota','noche_rp','contenido','contenido_add','contenido_estado','reservas','reserva_crear','reserva_estado','usuarios','usuario_crear','usuario_estado','usuario_pin','bitacora','registro_editar','registro_quitar','registro_eliminar','cliente_editar','cliente_eliminar','reserva_eliminar','contenido_eliminar','reserva_editar','contenido_editar','reservas_rp'] end;
+    when 'rp'      then array['ping','mis','mi_pin','contenido','reserva_crear','mis_reservas','mesas_ocupadas']
+    when 'gerente' then array['ping','validate','lista','report','corregir','participantes','ganador','mi_pin','clientes','cliente','cliente_nota','rps','rp_ficha','rp_nota','noche_rp','contenido','contenido_add','contenido_estado','reservas','reserva_crear','reserva_estado','reserva_editar','contenido_editar','reservas_rp','mesas_ocupadas']
+    else array['ping','validate','lista','report','corregir','participantes','ganador','mi_pin','clientes','cliente','cliente_nota','rps','rp_ficha','rp_nota','noche_rp','contenido','contenido_add','contenido_estado','reservas','reserva_crear','reserva_estado','usuarios','usuario_crear','usuario_estado','usuario_pin','bitacora','registro_editar','registro_quitar','registro_eliminar','cliente_editar','cliente_eliminar','reserva_eliminar','contenido_eliminar','reserva_editar','contenido_editar','reservas_rp','mesas_ocupadas'] end;
   if not (p_action = any(ok_acc)) then return jsonb_build_object('ok',false,'msg','Sin permiso'); end if;
   perform set_config('ph.quien', u.usuario||' ('||u.rol||')', true);
   perform set_config('ph.motivo', left(coalesce(d->>'motivo',''),200), true);
@@ -213,11 +213,16 @@ begin
       v_wa := left(regexp_replace(coalesce(d->>'telefono',''),'\D','','g'),15);
       v_nac := left(coalesce(d->>'nacimiento',''),10);
       if u.rol = 'rp' then
-        -- el RP queda como dueño de la reserva (el sistema lo detecta); no asigna mesa: la confirma el gerente
+        -- el RP queda como dueño de la reserva (el sistema lo detecta); puede elegir una mesa LIBRE al registrar y ya no puede editarla después
         if length(v_wa) < 10 then return jsonb_build_object('ok',false,'msg','Escribe el WhatsApp a 10 dígitos'); end if;
         if d->>'acepto' is distinct from '1' then return jsonb_build_object('ok',false,'msg','Confirma que el cliente es mayor de 18 y aceptó el aviso de privacidad'); end if;
         if v_n < ph.hoy() - 1 or v_n > ph.hoy() + 45 then return jsonb_build_object('ok',false,'msg','Fecha fuera de rango'); end if;
-        v_rp := u.usuario; v_est := 'reservada'; v_mesa := null;
+        v_rp := u.usuario; v_est := 'reservada';
+        begin v_mesa := nullif(d->>'mesa','')::int; exception when others then return jsonb_build_object('ok',false,'msg','Mesa no válida'); end;
+        if v_mesa is not null and v_mesa not between 1 and 99 then return jsonb_build_object('ok',false,'msg','Mesa no válida'); end if;
+        perform pg_advisory_xact_lock(hashtext('mesa'||v_n::text));
+        if v_mesa is not null and exists(select 1 from ph.reservas where noche=v_n and mesa=v_mesa and estado<>'cancelada') then
+          return jsonb_build_object('ok',false,'msg','Esa mesa ya está ocupada, elige otra'); end if;
       else
         v_rp := lower(left(coalesce(d->>'rp',''),30)); v_est := 'reservada'; v_mesa := nullif(d->>'mesa','')::int;
         if v_mesa is not null and exists(select 1 from ph.reservas where noche=v_n and mesa=v_mesa and estado<>'cancelada') then
@@ -248,6 +253,10 @@ begin
       perform ph.log(u.usuario,'reserva_crear',v_tit||' · mesa '||coalesce(v_mesa::text,'-'));
       return jsonb_build_object('ok',true,'ticket',v_ticket,'codigo',v_cod,'noche',v_n::text);
     end;
+
+  elsif p_action = 'mesas_ocupadas' then   -- solo números de mesa: el RP no ve nombres de otros clientes
+    begin n := coalesce(nullif(p_noche,''),ph.hoy()::text)::date; exception when others then n := ph.hoy(); end;
+    return jsonb_build_object('ok',true,'noche',n::text,'mesas',coalesce((select jsonb_agg(distinct mesa) from ph.reservas where noche=n and mesa is not null and estado<>'cancelada'),'[]'::jsonb));
 
   elsif p_action = 'mis_reservas' then   -- el RP ve solo lo que él creó, sin teléfono
     return jsonb_build_object('ok',true,'lista',coalesce((select jsonb_agg(jsonb_build_object('id',id,'noche',noche::text,'titular',titular,'personas',personas,'estado',estado,'mesa',mesa,'ticket',ticket,'aviso',aviso,'aviso_por',aviso_por,'aviso_hora',to_char(aviso_hora at time zone 'America/Mexico_City','DD/MM HH24:MI'),

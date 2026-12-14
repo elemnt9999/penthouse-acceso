@@ -21,6 +21,8 @@ button.g{background:transparent;border:1.5px solid var(--line)}
 .it{display:flex;justify-content:space-between;gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:7px;font-weight:700;cursor:pointer}
 .it small{display:block;color:var(--mu);font-weight:600;font-size:12px;margin-top:2px}
 .it.col{flex-wrap:wrap}.it.col>div:first-child{flex:1 1 100%;min-width:0}.ctl{display:flex;gap:8px;width:100%;align-items:center}.ctl select{flex:1;min-width:0}.ctl button{flex:none}
+.mg{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:8px 0}.mg button{min-height:46px;padding:0;margin:0;font-size:15px;font-weight:800;border-radius:10px;background:#202020;border:1.5px solid #555;color:#fff}.mg button.oc{background:#161616;border-color:#2a2a2a;color:#555;text-decoration:line-through;cursor:not-allowed}.mg button.sel{background:var(--red);border-color:var(--red)}
+.mbar{background:#1d1d1d;border:1px solid #444;border-radius:8px;text-align:center;font-size:11px;font-weight:800;letter-spacing:.14em;color:#aaa;padding:7px;margin:4px 0}
 .sw{display:flex;gap:8px;margin-bottom:10px}.sw button{flex:1;margin:0}.sw button.on{background:var(--red);border-color:var(--red)}
 .tag{flex:none;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;border-radius:999px;padding:5px 10px;background:#2b2b2b;color:#ccc}
 .tag.in{background:#12452a;color:#7ff0ae}.tag.vip{background:#4a3a0c;color:var(--gold)}.tag.no{background:#4a1118;color:#ff9aa5}
@@ -58,6 +60,7 @@ a.lnk{color:#fff}
   <input id="titular" placeholder="Nombre del titular" required maxlength="80">
   <input id="tel" type="tel" placeholder="Teléfono / WhatsApp del titular" maxlength="20">
   <div class="row"><input id="pers" type="number" min="1" max="40" placeholder="Personas" required><input id="mesa" type="number" min="1" max="99" placeholder="Mesa"></div>
+  <div id="g-mesa" style="display:none"><label class="note">Mesa <i style="font-style:normal">(opcional · las ocupadas aparecen tachadas)</i></label><div class="mbar">ESCENARIO / DJ</div><div class="mg" id="mgrid"></div><div class="mbar">ENTRADA</div><div class="note" id="mtxt">Sin mesa elegida</div></div>
   <div id="g-adm"><div class="row"><input id="hora" type="time"><input id="rp" placeholder="RP (usuario)" maxlength="30"></div>
   <input id="consumo" placeholder="Consumo incluido (ej. 2 botellas)" maxlength="120"></div>
   <div class="row"><div><label class="note" for="nac">Cumpleaños <i style="font-style:normal">(opcional)</i></label><input id="nac" type="date"></div><div><label class="note" for="ig">Instagram <i style="font-style:normal">(opcional)</i></label><input id="ig" placeholder="@usuario" maxlength="40" autocapitalize="none"></div></div>
@@ -65,7 +68,7 @@ a.lnk{color:#fff}
   <div id="g-ack"><label class="note" style="display:flex;gap:10px;align-items:flex-start;margin:4px 0 10px;color:#e7e7ea"><input type="checkbox" id="acepto" style="width:20px;height:20px;margin:2px 0 0;flex:none"><span>El cliente es <b>mayor de 18 años</b> y <b>aceptó el aviso de privacidad</b> (se lo mostré o se lo expliqué).</span></label>
   <label class="note" style="display:flex;gap:10px;align-items:flex-start;margin:0 0 10px"><input type="checkbox" id="promos" style="width:20px;height:20px;margin:2px 0 0;flex:none"><span>También aceptó recibir promociones por WhatsApp. <i style="font-style:normal">(Márcalo solo si te lo dijo.)</i></span></label></div>
   <div id="fm" class="note"></div>
-  <div class="row"><button type="button" class="g" id="cx">Cancelar</button><button>Guardar</button></div>
+  <div class="row"><button type="button" class="g" id="cx">Cancelar</button><button id="gsv">Guardar</button></div>
 </form></div>
 <script>
 (function(){"use strict";
@@ -84,7 +87,7 @@ const waLink=t=>"https://wa.me/"+(String(t).replace(/\D/g,"").length===10?"52":"
 const ROL=(window.PHE&&PHE.rol())||"";const ES_RP=ROL==="rp";
 $("dia").value=night();
 if(ES_RP){$("ttl").textContent="Registrar cliente";$("nueva").textContent="Nuevo cliente";$("fttl").textContent="Registrar cliente y reservar";
-  $("g-adm").style.display="none";$("mesa").style.display="none";$("pers").parentNode.style.gridTemplateColumns="1fr";$("tel").required=true;$("tel").placeholder="WhatsApp del cliente (10 dígitos)";
+  $("g-adm").style.display="none";$("mesa").style.display="none";$("g-mesa").style.display="block";$("pers").parentNode.style.gridTemplateColumns="1fr";$("tel").required=true;$("tel").placeholder="WhatsApp del cliente (10 dígitos)";
   document.querySelector(".note:last-of-type")&&0}
 else{$("g-ack").style.display="none"}
 const ST={solicitud:"Solicitud",reservada:"Espera",llego:"Llegó",no_llego:"No llegó"};
@@ -151,24 +154,34 @@ async function load(){
     });
   }catch(e){$("msg").textContent="Sin conexión. Intenta de nuevo."}
 }
-$("dia").onchange=load;
-$("nueva").onclick=()=>{$("fm").textContent="";$("mod").classList.add("on")};
+let MESA=0,OCU=[];
+function pintaMesas(){
+  const g=$("mgrid");g.textContent="";
+  for(let n=1;n<=24;n++){const oc=OCU.includes(n);const b=el("button",String(n));b.type="button";
+    if(oc){b.className="oc";b.disabled=true;b.setAttribute("aria-label","Mesa "+n+" ocupada")}
+    else{if(MESA===n)b.className="sel";b.setAttribute("aria-label","Mesa "+n+" libre");b.onclick=()=>{MESA=MESA===n?0:n;pintaMesas()}}
+    g.appendChild(b)}
+  $("mtxt").textContent=MESA?"Mesa "+MESA+" elegida (toca otra vez para quitarla)":"Sin mesa elegida";
+}
+async function cargaMesas(){if(!ES_RP)return;try{const r=await api("mesas_ocupadas",null,{noche:$("dia").value});if(r.ok)OCU=(r.mesas||[]).map(Number)}catch(e){}if(OCU.includes(MESA))MESA=0;pintaMesas()}
+$("dia").onchange=()=>{load();cargaMesas()};
+$("nueva").onclick=()=>{$("fm").textContent="";MESA=0;$("mod").classList.add("on");cargaMesas()};
 $("cx").onclick=()=>$("mod").classList.remove("on");
 $("f").onsubmit=async e=>{e.preventDefault();
   $("fm").textContent="";
   if(ES_RP&&!$("acepto").checked){$("fm").textContent="Marca la confirmación de edad y aviso de privacidad";return}
   const dat={noche:$("dia").value,titular:$("titular").value,telefono:$("tel").value,personas:+$("pers").value,nota:$("nota").value,nacimiento:$("nac").value,instagram:$("ig").value.trim().replace(/^@+/,"")};
-  if(ES_RP){dat.acepto=$("acepto").checked?"1":"0";dat.promos=$("promos").checked?"1":"0"}
+  if(ES_RP){dat.acepto=$("acepto").checked?"1":"0";dat.promos=$("promos").checked?"1":"0";dat.mesa=MESA?String(MESA):""}
   else{dat.mesa=$("mesa").value;dat.hora=$("hora").value;dat.rp=$("rp").value;dat.consumo=$("consumo").value}
   const nom=dat.titular,tel=dat.tel||dat.telefono,rpn=ES_RP?((PHE.user()||{}).usuario||""):dat.rp;
-  const btn=$("f").querySelector("button:not(.g)");btn.disabled=true;
+  const btn=$("gsv");btn.disabled=true;
   let r;try{r=await api("reserva_crear",null,null,dat)}catch(e){r={ok:false,msg:"Sin conexión. Intenta de nuevo."}}
   btn.disabled=false;
-  if(!r.ok){$("fm").textContent=r.msg||"No se pudo guardar";return}
-  $("f").reset();$("mod").classList.remove("on");load();
+  if(!r.ok){$("fm").textContent=r.msg||"No se pudo guardar";if(ES_RP&&/ocupada/i.test(r.msg||""))cargaMesas();return}
+  $("f").reset();MESA=0;$("mod").classList.remove("on");load();
   if(r.codigo)PHP.mostrar({codigo:r.codigo,nombre:nom,noche:r.noche,rp:rpn,telefono:tel,titulo:ES_RP?"Cliente registrado":"Reserva guardada",done:load});
 };
-if(ES_RP)$("nt").textContent="Registra a tu cliente y se genera su pase con QR para que se lo mandes por WhatsApp. Si pidió mesa, queda registrada (la ubicación puede cambiar). Tus clientes cuentan como tuyos cuando entran.";
+if(ES_RP)$("nt").textContent="Registra a tu cliente y se genera su pase con QR para que se lo mandes por WhatsApp. Si eliges mesa, solo puedes tomar una libre y ya no la puedes cambiar; para moverla pídelo al gerente. Tus clientes cuentan como tuyos cuando entran.";
 load();
 })();
 </script></body></html>
