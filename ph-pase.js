@@ -11,7 +11,7 @@ function logoImg(){return new Promise(function(ok){var i=new Image();i.onload=fu
 /* Dibuja el pase (1080x1350) y devuelve un canvas */
 function dibujar(p){
   return logoImg().then(function(logo){
-    var W=1080,H=1350,c=document.createElement("canvas");c.width=W;c.height=H;var x=c.getContext("2d");
+    var W=1080,H=1450,c=document.createElement("canvas");c.width=W;c.height=H;var x=c.getContext("2d");
     var red=getComputedStyle(document.documentElement).getPropertyValue("--red").trim()||"#CA0215";
     x.fillStyle="#08080A";x.fillRect(0,0,W,H);
     var g=x.createRadialGradient(W/2,0,50,W/2,0,900);g.addColorStop(0,red+"66");g.addColorStop(1,"#08080A00");x.fillStyle=g;x.fillRect(0,0,W,H);
@@ -33,6 +33,7 @@ function dibujar(p){
     x.fillStyle="#A9A9B3";x.font="600 34px Montserrat,system-ui,sans-serif";
     x.fillText("Muestra este QR en la puerta",W/2,by+70);
     if(p.rp){x.fillText("Tu RP: "+p.rp,W/2,by+118)}
+    if(p.mesa){x.fillStyle="#fff";x.font="700 44px Montserrat,system-ui,sans-serif";x.fillText("Mesa "+p.mesa,W/2,by+180);x.fillStyle="#A9A9B3";x.font="600 28px Montserrat,system-ui,sans-serif";x.fillText("La ubicación puede cambiar según la noche",W/2,by+222)}
     return c;
   });
 }

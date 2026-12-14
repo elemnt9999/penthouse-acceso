@@ -35,6 +35,11 @@ create or replace function ph.ck(w text, n text) returns text language sql immut
   select ph.h('ck:'||coalesce(nullif(right(regexp_replace(coalesce(w,''),'\D','','g'),10),''),'n:'||lower(coalesce(n,''))))
 $$;
 
+-- Si la misma persona se registra otra vez la misma noche (otro celular), el pase nuevo apunta al mismo registro: cuenta una sola vez
+create table if not exists ph.alias (codigo text primary key, destino text not null, noche date not null default ph.hoy());
+alter table ph.alias enable row level security;
+revoke all on ph.alias from anon, authenticated, public;
+
 -- ---------- CAJA NEGRA: copia de todo cambio y borrado (solo el superusuario la consulta) ----------
 create table if not exists ph.historial (
   id bigserial primary key, hora timestamptz not null default now(), quien text not null default '', tabla text not null,
@@ -48,6 +53,9 @@ begin
   if tg_op in ('UPDATE','DELETE') then a := to_jsonb(old); end if;
   if tg_op in ('UPDATE','INSERT') then b := to_jsonb(new); end if;
   if tg_op = 'INSERT' then return new; end if;   -- las altas ya quedan en sus propias tablas
+  -- el movimiento normal de la puerta (escanear entrada / marcar que llegó) no se archiva: solo cambios y borrados reales
+  if tg_op = 'UPDATE' and tg_table_name = 'registros' and a->>'estado' = 'registrado' and b->>'estado' = 'entró' then return new; end if;
+  if tg_op = 'UPDATE' and tg_table_name = 'reservas' and b->>'estado' = 'llego' and a->>'estado' in ('reservada','solicitud') then return new; end if;
   ref := coalesce(a->>'codigo', a->>'id', a->>'ck', a->>'rp', '');
   if current_setting('ph.privado',true) = '1' and tg_op = 'DELETE' then a := jsonb_build_object('nota','borrado por solicitud del titular: datos personales no conservados'); end if;
   if tg_op = 'UPDATE' and a = b then return new; end if;
@@ -83,12 +91,16 @@ begin
   perform set_config('ph.privado', case when d->>'privado' = '1' then '1' else '0' end, true);
 
   if p_action = 'validate' then
+    c := coalesce((select destino from ph.alias where codigo = c), c);
     select * into r from ph.registros where codigo = c for update;
     if not found then return jsonb_build_object('ok',false,'msg','No existe'); end if;
     if r.noche <> ph.hoy() then return jsonb_build_object('ok',false,'msg','Pase de otra noche'); end if;
     if r.estado = 'entró' then
       return jsonb_build_object('ok',false,'msg','Ya usado','nombre',r.nombre,'hora',ph.hora(r.hora_entrada)); end if;
     update ph.registros set estado='entró', hora_entrada=now(), escaneo_por=u.usuario where codigo=c;
+    -- si tenía reserva esa noche, queda marcada como "Llegó" sola
+    update ph.reservas set estado='llego', estado_por=u.usuario, estado_hora=now(), aviso='Llegó (entrada escaneada)', aviso_por=u.usuario, aviso_hora=now()
+     where noche=r.noche and ck=ph.ck(r.wa,r.nombre) and estado in ('reservada','solicitud');
     return jsonb_build_object('ok',true,'nombre',r.nombre,'rp',r.rp,'tipo',r.tipo,'total',ph.total_hoy());
 
   elsif p_action = 'lista' then
@@ -311,7 +323,7 @@ begin
     select * into r from ph.registros where codigo = c for update;
     if not found then return jsonb_build_object('ok',false,'msg','No existe'); end if;
     update ph.registros set estado='registrado', hora_entrada=null, marcado='', escaneo_por='' where codigo=c;
-    update ph.reservas set aviso='Entrada quitada', aviso_por=u.usuario, aviso_hora=now() where noche=r.noche and ck=ph.ck(r.wa,r.nombre);
+    update ph.reservas set estado=case when estado='llego' then 'reservada' else estado end, aviso='Entrada quitada', aviso_por=u.usuario, aviso_hora=now() where noche=r.noche and ck=ph.ck(r.wa,r.nombre);
     perform ph.log(u.usuario,'entrada_quitada',r.nombre||' ('||c||')');
     return jsonb_build_object('ok',true);
 
@@ -379,6 +391,11 @@ begin
     if not exists(select 1 from ph.reservas where id = (d->>'id')::bigint) then return jsonb_build_object('ok',false,'msg','No existe'); end if;
     if d ? 'titular' and trim(d->>'titular') = '' then return jsonb_build_object('ok',false,'msg','Falta el nombre del titular'); end if;
     if coalesce(d->>'estado','reservada') not in ('solicitud','reservada','llego','no_llego','cancelada') then return jsonb_build_object('ok',false,'msg','Estado no válido'); end if;
+    perform pg_advisory_xact_lock(hashtext('mesa-editar'));
+    if nullif(d->>'mesa','') is not null and coalesce(d->>'estado','') <> 'cancelada' and exists(
+         select 1 from ph.reservas x where x.id <> (d->>'id')::bigint and x.mesa = (d->>'mesa')::int and x.estado <> 'cancelada'
+           and x.noche = coalesce(case when coalesce(d->>'noche','') ~ '^\d{4}-\d\d-\d\d$' then (d->>'noche')::date end, (select noche from ph.reservas where id = (d->>'id')::bigint))) then
+      return jsonb_build_object('ok',false,'msg','Esa mesa ya está ocupada esa noche'); end if;
     update ph.reservas set
       titular = case when d ? 'titular' then left(trim(d->>'titular'),80) else titular end,
       telefono = case when d ? 'telefono' then left(regexp_replace(coalesce(d->>'telefono',''),'\D','','g'),15) else telefono end,

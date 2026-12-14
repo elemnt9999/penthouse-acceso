@@ -18,6 +18,14 @@ begin
   if nom = '' then return jsonb_build_object('ok',false,'msg','Falta el nombre'); end if;
   begin n := coalesce((p->>'noche')::date, ph.hoy()); exception when others then n := ph.hoy(); end;
   if n < ph.hoy() - 1 or n > ph.hoy() + 45 then n := ph.hoy(); end if;
+  -- ¿ya se registró esa persona esa noche (otro celular, o la registró un RP)? el pase nuevo se enlaza al mismo registro
+  if length(regexp_replace(coalesce(p->>'wa',''),'[^0-9]','','g')) >= 10 then
+    select g.codigo into orig from ph.registros g where g.noche = n and ph.ck(g.wa,g.nombre) = ph.ck(left(regexp_replace(coalesce(p->>'wa',''),'[^0-9]','','g'),10), nom) limit 1;
+    if orig is not null and orig <> '' and orig <> c then
+      insert into ph.alias(codigo,destino,noche) values (c, orig, n) on conflict (codigo) do nothing;
+      return jsonb_build_object('ok',true,'dup',true);
+    end if;
+  end if;
   insert into ph.registros(codigo,noche,nombre,wa,nacimiento,instagram,rp,tipo,acepta_promos)
   values (c, n, nom, left(regexp_replace(coalesce(p->>'wa',''),'[^0-9]','','g'),10), left(coalesce(p->>'nac',''),10),
           left(coalesce(p->>'ig',''),40), lower(left(coalesce(p->>'rrpp',''),40)),

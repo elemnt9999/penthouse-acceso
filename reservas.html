@@ -173,13 +173,14 @@ $("f").onsubmit=async e=>{e.preventDefault();
   const dat={noche:$("dia").value,titular:$("titular").value,telefono:$("tel").value,personas:+$("pers").value,nota:$("nota").value,nacimiento:$("nac").value,instagram:$("ig").value.trim().replace(/^@+/,"")};
   if(ES_RP){dat.acepto=$("acepto").checked?"1":"0";dat.promos=$("promos").checked?"1":"0";dat.mesa=MESA?String(MESA):""}
   else{dat.mesa=$("mesa").value;dat.hora=$("hora").value;dat.rp=$("rp").value;dat.consumo=$("consumo").value}
+  const mesaSel=+dat.mesa||0;
   const nom=dat.titular,tel=dat.tel||dat.telefono,rpn=ES_RP?((PHE.user()||{}).usuario||""):dat.rp;
   const btn=$("gsv");btn.disabled=true;
   let r;try{r=await api("reserva_crear",null,null,dat)}catch(e){r={ok:false,msg:"Sin conexión. Intenta de nuevo."}}
   btn.disabled=false;
   if(!r.ok){$("fm").textContent=r.msg||"No se pudo guardar";if(ES_RP&&/ocupada/i.test(r.msg||""))cargaMesas();return}
   $("f").reset();MESA=0;$("mod").classList.remove("on");load();
-  if(r.codigo)PHP.mostrar({codigo:r.codigo,nombre:nom,noche:r.noche,rp:rpn,telefono:tel,titulo:ES_RP?"Cliente registrado":"Reserva guardada",done:load});
+  if(r.codigo)PHP.mostrar({codigo:r.codigo,mesa:mesaSel||"",nombre:nom,noche:r.noche,rp:rpn,telefono:tel,titulo:ES_RP?"Cliente registrado":"Reserva guardada",done:load});
 };
 if(ES_RP)$("nt").textContent="Registra a tu cliente y se genera su pase con QR para que se lo mandes por WhatsApp. Si eliges mesa, solo puedes tomar una libre y ya no la puedes cambiar; para moverla pídelo al gerente. Tus clientes cuentan como tuyos cuando entran.";
 load();
