@@ -97,6 +97,13 @@ input.bad{border-color:#ff5a5a}
     <div><label class="l" for="nac">Fecha de nacimiento</label><input type="date" id="nac"><div class="err" id="e-nac"></div></div>
     <div><label class="l" for="ig">Instagram <i>(opcional)</i></label><input type="text" id="ig" placeholder="@tuusuario" autocapitalize="none" autocorrect="off"></div>
     <div><label class="l" for="rrpp">¿Quién te invitó? <i>(tu RP)</i></label><input type="text" id="rrpp" placeholder="Nombre de tu RRPP o promotor"></div>
+    <div class="box" id="mesa-box">
+      <label class="chk"><input type="checkbox" id="c-mesa"><span><b>Quiero pedir una mesa.</b> El club revisa disponibilidad y te confirma por WhatsApp. No es una reserva hasta que la confirmen.</span></label>
+      <div id="mesa-f" style="display:none;margin-top:14px">
+        <label class="l" for="m-pers">¿Cuántas personas?</label><input type="number" id="m-pers" min="2" max="60" inputmode="numeric" value="6" style="width:100%;background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:14px;color:var(--tx);font:600 16px Montserrat,sans-serif;margin-bottom:12px">
+        <label class="l" for="m-nota">Algo que debamos saber <i>(opcional)</i></label><input type="text" id="m-nota" maxlength="120" placeholder="Cumpleaños, botella, zona…">
+      </div>
+    </div>
     <div class="box">
       <label class="chk"><input type="checkbox" id="c-aviso"><span>He leído el <a id="open-aviso">aviso de privacidad</a> y acepto el tratamiento de mis datos para verificar mi edad, darme acceso y pulsera, y participar en el Golden Ticket.</span></label>
       <div class="err" id="e-aviso" style="margin:-6px 0 0"></div>
@@ -146,6 +153,7 @@ a.btn{text-decoration:none;text-align:center}
       <div class="gtk">Golden Ticket<span>Tu participación se activa cuando escanean tu QR al llegar</span></div>
       <div class="code" id="p-code"></div>
       <div class="val" id="p-rp"></div>
+      <div class="val" id="p-mesa" style="display:none"></div>
     </div>
     <div class="perks">
       <div class="perk"><i>✓</i> Muestra este QR en la puerta</div>
@@ -2531,18 +2539,23 @@ $("form").addEventListener("submit",ev=>{
   const prev=store.get(key);
   if(prev){person=prev;showPass();return}
   let ig=$("ig").value.trim().replace(/^@+/,"").replace(/[^\w.]/g,"");
-  person={nombre,wa,nac,ig:ig?"@"+ig:"",rrpp:RP||$("rrpp").value.trim(),tipo:TIPO,acepta_promos:$("c-promo").checked,noche:night(),codigo:code(),hora:new Date().toISOString(),estado:"registrado",key};
+  person={nombre,wa,nac,ig:ig?"@"+ig:"",rrpp:RP||$("rrpp").value.trim(),tipo:TIPO,acepta_promos:$("c-promo").checked,mesa:$("c-mesa").checked?{personas:Math.max(2,Math.min(60,parseInt($("m-pers").value,10)||6)),nota:$("m-nota").value.trim().slice(0,120)}:undefined,noche:night(),codigo:code(),hora:new Date().toISOString(),estado:"registrado",key};
   store.set(key,person);
   const all=store.get("ph_registros")||[];all.push(person);store.set("ph_registros",all);
   if(CONFIG.endpoint){try{fetch(CONFIG.endpoint,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain"},body:JSON.stringify(person)}).catch(()=>{})}catch(e){}}
   showPass();
 });
 
+
+$("c-mesa").addEventListener("change",()=>{$("mesa-f").style.display=$("c-mesa").checked?"block":"none"});
+if(SRC==="reserva"||Q.get("mesa")){$("c-mesa").checked=true;$("mesa-f").style.display="block";show("s-form")}
+
 function showPass(){
   $("p-who").textContent=person.nombre;
   $("p-code").textContent=person.codigo;
   $("p-date").textContent=fmtDate();
   $("p-rp").textContent=person.rrpp?"Tu RP: "+person.rrpp:"";
+  $("p-mesa").style.display=person.mesa?"block":"none";if(person.mesa)$("p-mesa").textContent="Mesa para "+person.mesa.personas+": solicitud enviada. El club te confirma por WhatsApp.";
   try{const q=qrcode(0,"M");q.addData("PH:"+person.codigo);q.make();$("qr").innerHTML=q.createSvgTag({cellSize:8,margin:0,scalable:true})}catch(e){$("qr").textContent=person.codigo}
   const txt="Mi pase Penthouse\n"+person.nombre+"\nCódigo: "+person.codigo+"\nMuéstralo en la puerta para activar tu Golden Ticket";
   $("wa-send").href="https://wa.me/"+(CONFIG.telefonoClub||("52"+person.wa))+"?text="+encodeURIComponent(txt);

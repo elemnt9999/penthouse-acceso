@@ -2462,6 +2462,14 @@ function paint(cls,st,nm,sub,act,hold){
   try{navigator.vibrate&&navigator.vibrate(cls==="ok"||cls==="gold"?80:[160,90,160])}catch(e){}
 }
 function setCount(n){total=n;$("cnt").textContent=n+(n===1?" entrada":" entradas")}
+/* El contador sale de la lista real de hoy: al abrir, cada 15 s y al volver a la pestaña (no solo al escanear en este teléfono) */
+async function syncCount(){
+  if(demo)return;
+  try{const r=await api("lista");if(r&&r.ok&&Array.isArray(r.lista))setCount(r.lista.filter(x=>x.estado==="entró").length)}catch(e){}
+}
+setInterval(syncCount,15000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)syncCount()});
+setTimeout(syncCount,400);
 
 /* Modo demo: misma lógica que la hoja, guardada en este navegador */
 function demoValidate(code){
@@ -2492,6 +2500,7 @@ async function validate(code){
   try{
     const r=demo?demoValidate(code):await api("validate","&code="+encodeURIComponent(code));
     if(typeof r.total==="number")setCount(r.total);
+    if(r&&r.ok)setTimeout(syncCount,800);
     if(r.ok&&r.golden){
       paint("gold","Golden Ticket ★",r.nombre,"Válido hasta "+fecha(r.vence)+" · mesa de 4 mínimo","Visita "+r.visitas+" del año");
     }else if(r.ok){

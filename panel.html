@@ -2480,6 +2480,7 @@ function home(){
   if(me.rol==="hostess"||me.rol==="gerente"||me.rol==="admin"){
     const d=el("a",null,"door");d.href="puerta.html";const w=el("div");w.append(el("b","Abrir puerta"),el("span","Escanear pases, lista y reservas de hoy"));d.appendChild(w);d.insertAdjacentHTML("beforeend",PHI.i("scan",34));$("hDoor").appendChild(d);
   }
+  if(me.rol==="rp")t.appendChild(tile("reservas.html","Registrar cliente","Reserva y pase con QR para enviar"));
   if(me.rol!=="hostess")t.appendChild(tile("contenido.html","Contenido de la semana","Flyers y videos para compartir"));
   if(me.rol==="gerente"||me.rol==="admin"){
     t.appendChild(tile("reporte.html","Reporte de la noche","Por RP y correcciones"));
