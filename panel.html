@@ -53,6 +53,7 @@ td.r,th.r{text-align:right}
 </style>
 <script src="config.js"></script>
 <script src="ph-supabase.js"></script>
+<script src="ph-dock.js"></script>
 </head>
 <body>
 <div class="wrap">
@@ -2420,7 +2421,7 @@ const api=(action,extra,datos)=>{
 const el=(t,txt,cls)=>{const e=document.createElement(t);if(txt!=null)e.textContent=txt;if(cls)e.className=cls;return e};
 let me=null;
 
-function salir(){["ph_token","ph_key_puerta","ph_key_dueno","ph_user"].forEach(ST.del);me=null;show("vLogin")}
+function salir(){["ph_token","ph_key_puerta","ph_key_dueno","ph_user"].forEach(ST.del);me=null;show("vLogin");PHI.refreshDock()}
 $("bOut").onclick=salir;
 
 /* ---- entrar ---- */
@@ -2429,15 +2430,16 @@ $("fLogin").onsubmit=async e=>{
   try{
     const r=await PH_RPC("ph_login",{p_usuario:$("lu").value,p_pin:$("lp").value});
     if(!r.ok){$("le").textContent=r.msg||"No se pudo entrar";$("lp").value=""}
-    else{ST.set("ph_token",r.token);ST.set("ph_key_puerta",r.token);ST.set("ph_key_dueno",r.token);ST.set("ph_user",JSON.stringify({rol:r.rol,nombre:r.nombre,usuario:r.usuario}));$("lp").value="";start()}
+    else{ST.set("ph_token",r.token);ST.set("ph_key_puerta",r.token);ST.set("ph_key_dueno",r.token);ST.set("ph_user",JSON.stringify({rol:r.rol,nombre:r.nombre,usuario:r.usuario}));$("lp").value="";PHI.refreshDock();start()}
   }catch(x){$("le").textContent="Sin conexión. Intenta de nuevo."}
   $("lb").disabled=false;
 };
 
 /* ---- inicio por rol ---- */
-function tile(href,t,s,fn){const a=el("a",null,"tile");a.href=href||"#";a.appendChild(el("b",t));a.appendChild(el("span",s));if(fn)a.onclick=ev=>{ev.preventDefault();fn()};return a}
+const TICO={"puerta.html":"scan","contenido.html":"image","reporte.html":"chart","reservas.html":"calendar","clientes.html":"users","rifa.html":"ticket","Equipo":"shield","Bitácora":"list"};
+function tile(href,t,s,fn){const a=el("a",null,"tile");a.href=href||"#";a.insertAdjacentHTML("afterbegin",PHI.i(TICO[href]||TICO[t]||"home",26));a.appendChild(el("b",t));a.appendChild(el("span",s));if(fn)a.onclick=ev=>{ev.preventDefault();fn()};return a}
 function home(){
-  show("vHome");
+  show("vHome");PHI.refreshDock();
   $("hRol").textContent=ROLES[me.rol];$("hNom").textContent=me.nombre;
   const t=$("hTiles");t.textContent="";$("vRp").classList.add("hid");
   if(me.rol==="hostess"||me.rol==="gerente"||me.rol==="admin")t.appendChild(tile("puerta.html","Puerta","Escanear pases, reservas y croquis de hoy"));
@@ -2492,7 +2494,7 @@ async function rp(){
 
 /* ---- Equipo (admin) ---- */
 async function team(){
-  show("vTeam");$("ne").textContent="";
+  show("vTeam");history.replaceState(null,"","#equipo");PHI.refreshDock();$("ne").textContent="";
   const b=$("tList");b.textContent="";
   try{
     const r=await api("usuarios");if(!r.ok){$("ne").textContent=r.msg;return}
@@ -2510,7 +2512,7 @@ async function team(){
     });
   }catch(e){$("ne").textContent="Sin conexión."}
 }
-$("tBack").onclick=home;$("lBack").onclick=home;
+$("tBack").onclick=()=>{history.replaceState(null,"","panel.html");home()};$("lBack").onclick=()=>{history.replaceState(null,"","panel.html");home()};
 $("nGen").onclick=()=>{const a=new Uint32Array(1);crypto.getRandomValues(a);$("np").value=String(a[0]%1000000).padStart(6,"0")};
 $("fNew").onsubmit=async e=>{
   e.preventDefault();$("ne").textContent="";
@@ -2521,6 +2523,7 @@ $("fNew").onsubmit=async e=>{
 
 /* ---- Bitácora ---- */
 async function bitacora(){
+  history.replaceState(null,"","#bitacora");PHI.refreshDock();
   show("vLog");const b=$("gList");b.textContent="";
   try{const r=await api("bitacora");if(!r.ok)return;r.lista.forEach(x=>{const tr=el("tr");tr.append(el("td",x.hora),el("td",x.quien||""),el("td",x.accion+(x.detalle?" · "+x.detalle:"")));b.appendChild(tr)})}catch(e){}
 }
@@ -2547,7 +2550,9 @@ async function start(){
     if(me)home();else show("vLogin");
   }
 }
-start();
+start().then(route);
+function route(){if(!me||me.rol!=="admin")return;if(location.hash==="#equipo")team();else if(location.hash==="#bitacora")bitacora();else if(!location.hash)home()}
+window.addEventListener("hashchange",route);
 })();
 </script>
 </body>

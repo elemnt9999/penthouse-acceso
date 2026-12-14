@@ -57,18 +57,19 @@ button.g{background:transparent;border:1.5px solid var(--line)}
 </style>
 <script src="config.js"></script>
 <script src="ph-supabase.js"></script>
+<script src="ph-dock.js"></script>
 <script defer src="ph-ui.js"></script>
 </head>
 <body>
 <header><span><a href="panel.html" class="back">← Panel</a> Penthouse <b>· Puerta</b></span><span id="cnt">0 entradas</span></header>
 <main>
-  <div id="cam"><video id="v" playsinline muted></video><div class="frame"></div><div id="nocam">Cámara apagada</div><button id="camtog" type="button" class="g" style="position:absolute;left:50%;bottom:12px;transform:translateX(-50%);background:#000a;z-index:1;white-space:nowrap;min-height:44px">Encender cámara</button></div>
+  <div id="cam"><video id="v" playsinline muted></video><div class="frame"></div><div id="nocam">Cámara apagada</div><button id="camtog" type="button" class="g" data-ico="camera" style="position:absolute;left:50%;bottom:12px;transform:translateX(-50%);background:#000a;z-index:1;white-space:nowrap;min-height:44px">Encender cámara</button></div>
   <div id="res"><div id="st">Listo</div><div id="nm">Escanea un pase</div><div id="sub"></div><div id="act"></div></div>
   <div>
-    <form id="man" class="row"><input id="code" placeholder="Código del pase" maxlength="8" autocomplete="off" autocapitalize="characters"><button>Validar</button></form>
-    <div class="row" style="margin-top:10px"><button class="g" id="open-list" type="button" style="flex:1">Lista de hoy</button><button class="g" id="open-qr" type="button" style="flex:1">QR para registrarse</button></div>
-    <div class="row" style="margin-top:10px"><button class="g" id="open-rs" type="button" style="flex:1">Reservas</button><button class="g" id="open-cr" type="button" style="flex:1">Croquis de mesas</button></div>
-    <div class="row" id="gerrow" style="margin-top:10px;display:none"><a href="clientes.html?from=puerta" style="flex:1;text-decoration:none"><button class="g" type="button" style="width:100%">Clientes</button></a><a href="reservas.html" style="flex:1;text-decoration:none"><button class="g" type="button" style="width:100%">Crear reservas</button></a></div>
+    <form id="man" class="row"><input id="code" placeholder="Código del pase" maxlength="8" autocomplete="off" autocapitalize="characters"><button data-ico="check">Validar</button></form>
+    <div class="row" style="margin-top:10px"><button class="g" id="open-list" type="button" style="flex:1" data-ico="list">Lista de hoy</button><button class="g" id="open-qr" type="button" style="flex:1" data-ico="qr">QR para registrarse</button></div>
+    <div class="row" style="margin-top:10px"><button class="g" id="open-rs" type="button" style="flex:1" data-ico="calendar">Reservas</button><button class="g" id="open-cr" type="button" style="flex:1" data-ico="map">Croquis de mesas</button></div>
+    <div class="row" id="gerrow" style="margin-top:10px;display:none"><a href="clientes.html?from=puerta" style="flex:1;text-decoration:none"><button class="g" type="button" style="width:100%" data-ico="users">Clientes</button></a><a href="reservas.html" style="flex:1;text-decoration:none"><button class="g" type="button" style="width:100%" data-ico="calplus">Crear reservas</button></a></div>
     <div class="demo" id="demo" style="display:none">Modo demo: sin conexión a la hoja</div>
   </div>
 </main>
@@ -2628,12 +2629,12 @@ let stream=null;
 async function camOn(){
   try{
     stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"},width:{ideal:1280}},audio:false});
-    v.srcObject=stream;await v.play();$("nocam").style.display="none";$("camtog").textContent="Apagar cámara";
-  }catch(e){stream=null;$("nocam").innerHTML="No se pudo abrir la cámara.<br>Escribe el código del pase abajo.";$("nocam").style.display="flex";$("camtog").textContent="Encender cámara"}
+    v.srcObject=stream;await v.play();$("nocam").style.display="none";$("camtog").innerHTML=PHI.i("cameraoff")+"Apagar cámara";
+  }catch(e){stream=null;$("nocam").innerHTML="No se pudo abrir la cámara.<br>Escribe el código del pase abajo.";$("nocam").style.display="flex";$("camtog").innerHTML=PHI.i("camera")+"Encender cámara"}
 }
 function camOff(){
   if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;v.srcObject=null;
-  $("nocam").innerHTML="Cámara apagada";$("nocam").style.display="flex";$("camtog").textContent="Encender cámara";
+  $("nocam").innerHTML="Cámara apagada";$("nocam").style.display="flex";$("camtog").innerHTML=PHI.i("camera")+"Encender cámara";
 }
 $("camtog").onclick=()=>stream?camOff():camOn();
 camOff();loop();

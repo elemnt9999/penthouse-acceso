@@ -56,6 +56,7 @@ a.lnk{color:#fff}
 .adm summary{cursor:pointer;font-weight:800;letter-spacing:.06em;text-transform:uppercase;font-size:13px}
 .adm form{margin-top:14px}
 </style>
+<script src="ph-dock.js"></script>
 </head>
 <body><div class="wrap">
 <a class="back" href="panel.html">← Panel</a>
@@ -109,8 +110,8 @@ function draw(){
     const bd=el("div",null,"bd");bd.appendChild(el("h4",x.titulo));
     if(x.hasta)bd.appendChild(el("div","Hasta "+fecha(x.hasta),"note"));
     const b2=el("div",null,"b2");
-    const d=el("a","Descargar","bt");d.href=abs(x.url);d.setAttribute("download","");d.target="_blank";d.rel="noopener";b2.appendChild(d);
-    const sh=el("button","Compartir","g");
+    const d=el("a","Descargar","bt");PHI.add(d,"download",16);d.href=abs(x.url);d.setAttribute("download","");d.target="_blank";d.rel="noopener";b2.appendChild(d);
+    const sh=el("button","Compartir","g");PHI.add(sh,"share",16);
     sh.onclick=async()=>{
       const txt=(x.texto||x.titulo).replace(/\{LINK\}/g,link());
       try{
@@ -120,7 +121,7 @@ function draw(){
       }catch(e){if(e&&e.name==="AbortError")return}
       try{await navigator.clipboard.writeText(txt+"\n"+abs(x.url));toast("Texto y enlace copiados")}catch(e){toast("No se pudo compartir")}
     };b2.appendChild(sh);
-    const cp=el("button","Copiar texto");cp.className="full";cp.onclick=async()=>{try{await navigator.clipboard.writeText((x.texto||x.titulo).replace(/\{LINK\}/g,link()));toast("Texto copiado con tu link ✓")}catch(e){toast("No se pudo copiar")}};b2.appendChild(cp);
+    const cp=el("button","Copiar texto");PHI.add(cp,"copy",16);cp.className="full";cp.onclick=async()=>{try{await navigator.clipboard.writeText((x.texto||x.titulo).replace(/\{LINK\}/g,link()));toast("Texto copiado con tu link ✓")}catch(e){toast("No se pudo copiar")}};b2.appendChild(cp);
     if(ME&&(ME.rol==="admin"||ME.rol==="gerente")){const oc=el("button",x.activo?"Ocultar":"Mostrar","g");oc.className="g full";oc.onclick=async()=>{const q=await api("contenido_estado",null,null,{id:x.id,activo:!x.activo});if(q.ok)load();else toast(q.msg||"Error")};b2.appendChild(oc)}
     bd.appendChild(b2);c.appendChild(bd);g.appendChild(c);
   });

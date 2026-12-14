@@ -35,12 +35,13 @@ a.lnk{color:#fff}
 </style>
 <script src="config.js"></script>
 <script src="ph-supabase.js"></script>
+<script src="ph-dock.js"></script>
 <script defer src="ph-ui.js"></script>
 </head>
 <body><div class="wrap">
 <a class="back" href="panel.html">← Panel</a>
 <h1>Penthouse</h1><h2>Reservas</h2>
-<div class="row" style="margin-bottom:10px"><input type="date" id="dia"><button class="g" id="nueva" style="flex:none">+ Nueva reserva</button></div>
+<div class="row" style="margin-bottom:10px"><input type="date" id="dia"><button class="g" id="nueva" style="flex:none" data-ico="plus">Nueva reserva</button></div>
 <div id="msg"></div><div id="list"></div>
 <p class="note">Cada reserva genera un ticket (código) que queda ligado a la ficha del cliente. Aquí se crean y se marcan; en la puerta la hostess las ve y marca quién llegó.</p>
 </div>

@@ -48,6 +48,7 @@ td.clk{cursor:pointer;text-decoration:underline;text-underline-offset:4px}
 </style>
 <script src="config.js"></script>
 <script src="ph-supabase.js"></script>
+<script src="ph-dock.js"></script>
 <script defer src="ph-ui.js"></script>
 </head>
 <body>
@@ -67,7 +68,7 @@ td.clk{cursor:pointer;text-decoration:underline;text-underline-offset:4px}
   <table><thead><tr><th>RP</th><th>Registrados</th><th>Entraron</th><th>%</th></tr></thead><tbody id="rows"></tbody></table>
   <table style="margin-top:14px"><thead><tr><th>Cómo llegaron</th><th>Registrados</th><th>Entraron</th><th>%</th></tr></thead><tbody id="tipos"></tbody></table>
   <div id="extra" class="note" style="margin-top:12px"></div>
-  <div class="bar" style="margin-top:18px"><a href="clientes.html?from=reporte" style="flex:1;text-decoration:none"><button class="g" type="button" style="width:100%">Base de datos de todos los clientes</button></a></div>
+  <div class="bar" style="margin-top:18px"><a href="clientes.html?from=reporte" style="flex:1;text-decoration:none"><button class="g" type="button" style="width:100%" data-ico="users">Base de datos de todos los clientes</button></a></div>
   <div class="sec">Corregir después del corte</div>
   <input id="fq" type="search" placeholder="Buscar a alguien registrado que no pasó por el escáner" autocomplete="off">
   <div id="pend"></div>
