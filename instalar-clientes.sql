@@ -84,7 +84,7 @@ begin
     when 'hostess' then array['ping','validate','lista','mi_pin','reservas','reserva_estado']
     when 'rp'      then array['ping','mis','mi_pin','contenido','reserva_crear','mis_reservas','mesas_ocupadas']
     when 'gerente' then array['ping','validate','lista','report','corregir','participantes','ganador','mi_pin','clientes','cliente','cliente_nota','rps','rp_ficha','rp_nota','noche_rp','contenido','contenido_add','contenido_estado','reservas','reserva_crear','reserva_estado','reserva_editar','contenido_editar','reservas_rp','mesas_ocupadas']
-    else array['ping','validate','lista','report','corregir','participantes','ganador','mi_pin','clientes','cliente','cliente_nota','rps','rp_ficha','rp_nota','noche_rp','contenido','contenido_add','contenido_estado','reservas','reserva_crear','reserva_estado','usuarios','usuario_crear','usuario_estado','usuario_pin','usuario_editar','usuario_eliminar','bitacora','registro_editar','registro_quitar','registro_eliminar','cliente_editar','cliente_eliminar','reserva_eliminar','contenido_eliminar','reserva_editar','contenido_editar','reservas_rp','mesas_ocupadas'] end;
+    else array['ping','validate','lista','report','corregir','participantes','ganador','mi_pin','clientes','cliente','cliente_nota','rps','rp_ficha','rp_nota','noche_rp','contenido','contenido_add','contenido_estado','reservas','reserva_crear','reserva_estado','usuarios','usuario_crear','usuario_estado','usuario_pin','usuario_editar','usuario_eliminar','usuario_info','bitacora','registro_editar','registro_quitar','registro_eliminar','cliente_editar','cliente_eliminar','reserva_eliminar','contenido_eliminar','reserva_editar','contenido_editar','reservas_rp','mesas_ocupadas'] end;
   if not (p_action = any(ok_acc)) then return jsonb_build_object('ok',false,'msg','Sin permiso'); end if;
   perform set_config('ph.quien', u.usuario||' ('||u.rol||')', true);
   perform set_config('ph.motivo', left(coalesce(d->>'motivo',''),200), true);
@@ -460,6 +460,29 @@ begin
     perform ph.nuevo_usuario(d->>'usuario', d->>'nombre', d->>'rol', d->>'pin');
     perform ph.log(u.usuario,'usuario_crear',(d->>'usuario')||' · '||(d->>'rol'));
     return jsonb_build_object('ok',true);
+
+  elsif p_action = 'usuario_info' then
+    declare w ph.usuarios; un text := lower(coalesce(p_code,''));
+    begin
+      select * into w from ph.usuarios where usuario = un;
+      if not found then return jsonb_build_object('ok',false,'msg','No se encontró a la persona'); end if;
+      return jsonb_build_object('ok',true,
+        'usuario',w.usuario,'nombre',w.nombre,'rol',w.rol,'activo',w.activo,
+        'creado',to_char(w.creado at time zone 'America/Mexico_City','DD/MM/YYYY'),
+        'ultimo_login',(select to_char(max(hora) at time zone 'America/Mexico_City','DD/MM/YYYY HH24:MI') from ph.bitacora where quien=un and accion='login'),
+        'ultima_accion',(select to_char(max(hora) at time zone 'America/Mexico_City','DD/MM/YYYY HH24:MI') from ph.bitacora where quien=un and accion<>'login'),
+        'reg',(select count(*) from ph.registros where lower(rp)=un),
+        'ent',(select count(*) from ph.registros where lower(rp)=un and estado='entró'),
+        'noches',case when w.rol='rp' then coalesce((select jsonb_agg(jsonb_build_object('noche',nn::text,'reg',a,'ent',b) order by nn desc) from
+           (select noche nn, count(*) a, count(*) filter (where estado='entró') b from ph.registros where lower(rp)=un group by 1 order by 1 desc limit 12) t),'[]'::jsonb) else '[]'::jsonb end,
+        'reservas',case when w.rol in ('rp','gerente','admin') then coalesce((select jsonb_agg(jsonb_build_object('noche',noche::text,'mesa',mesa,'titular',titular,'personas',personas,'estado',estado) order by noche desc, id desc) from
+           (select * from ph.reservas where lower(rp)=un or lower(creado_por)=un order by noche desc, id desc limit 15) r),'[]'::jsonb) else '[]'::jsonb end,
+        'escaneos',(select count(*) from ph.registros where escaneo_por=un),
+        'escaneos_noches',coalesce((select jsonb_agg(jsonb_build_object('noche',nn::text,'n',a) order by nn desc) from
+           (select noche nn, count(*) a from ph.registros where escaneo_por=un group by 1 order by 1 desc limit 12) t),'[]'::jsonb),
+        'actividad',coalesce((select jsonb_agg(jsonb_build_object('hora',to_char(hora at time zone 'America/Mexico_City','DD/MM HH24:MI'),'accion',accion,'detalle',detalle) order by id desc) from
+           (select * from ph.bitacora where quien=un and accion<>'login' order by id desc limit 25) b),'[]'::jsonb));
+    end;
 
   elsif p_action = 'usuario_estado' then
     if lower(d->>'usuario') = (select usuario from ph.usuarios where rol='admin' order by id limit 1) and u.usuario <> lower(d->>'usuario') then return jsonb_build_object('ok',false,'msg','Solo el administrador principal puede cambiar esa cuenta'); end if;

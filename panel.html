@@ -53,6 +53,16 @@ button:focus-visible,a:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .tile .phi{width:24px;height:24px;color:var(--red);display:block;margin-bottom:14px}
 .tile b{display:block;font-size:15.5px;font-weight:700;margin-bottom:3px;line-height:1.2}.tile span{color:var(--mu);font-size:12.5px;line-height:1.4;display:block}
 .tile{position:relative}.tile .bdg{position:absolute;top:12px;right:12px;font-style:normal;font-weight:800;font-size:12px;min-width:24px;height:24px;padding:0 8px;border-radius:999px;background:#23232b;color:#fff;display:grid;place-items:center}.tile .bsub{display:block;font-style:normal;font-weight:700;font-size:11.5px;color:#a9a9b3;margin-top:6px}.tile .bsub.al{color:#ffb84d}
+.nmlnk{background:none;border:0;color:#fff;font:inherit;font-weight:700;padding:0;text-align:left;cursor:pointer;text-decoration:underline;text-decoration-color:#3a3a44;text-underline-offset:3px}
+.fuov{position:fixed;inset:0;z-index:300;background:rgba(0,0,0,.72);display:flex;align-items:flex-end;justify-content:center}
+.fubx{width:100%;max-width:640px;max-height:88vh;overflow:auto;background:#101013;border:1px solid #26262e;border-radius:20px 20px 0 0;padding:18px 18px 28px}
+@media(min-width:700px){.fuov{align-items:center}.fubx{border-radius:20px}}
+.futop{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:12px}.futop h3{margin:0;font-size:22px}
+.fumu{color:#9b9b9b;font-size:13px;margin:3px 0 0}.fubx h4{margin:20px 0 8px;font-size:14px}
+.fugr{display:grid;grid-template-columns:1fr 1fr;gap:8px}.fugr .fukv:first-child{grid-column:1/-1}
+.fukv{background:#17171b;border:1px solid #22222a;border-radius:12px;padding:10px 12px}.fukv span{display:block;color:#9b9b9b;font-size:11.5px;margin-bottom:3px}.fukv b{font-size:14px}
+.futb{width:100%;border-collapse:collapse;font-size:13px}.futb th{color:#9b9b9b;font-size:11px;text-align:left;padding:6px 6px}.futb td{padding:8px 6px;border-top:1px solid #22222a;overflow-wrap:anywhere}.futb td:first-child{white-space:nowrap}
+.fulk{display:flex;gap:8px;align-items:center;background:#17171b;border:1px solid #22222a;border-radius:12px;padding:10px 12px}.fulk span{flex:1;min-width:0;font-size:12.5px;overflow-wrap:anywhere;color:#cfcfd6}
 .tile:hover{border-color:#3a3a44}.tile:active{border-color:var(--red)}
 .grid .tile:last-child:nth-child(odd){grid-column:1/-1;min-height:0}
 @media(min-width:760px){.grid .tile:last-child:nth-child(odd){grid-column:auto;min-height:112px}}
@@ -2586,7 +2596,8 @@ async function team(){
     const r=await api("usuarios");if(!r.ok){$("ne").textContent=r.msg;return}
     r.lista.forEach(u=>{
       const tr=el("tr"),td=el("td"),sm=el("small",u.usuario);sm.style.cssText="display:block;color:#9b9b9b;font-weight:600";
-      td.append(el("div",u.nombre),sm);if(!u.activo)td.style.opacity=".45";
+      const nm=el("button",u.nombre,"nmlnk");nm.type="button";nm.onclick=()=>fichaUsuario(u);
+      td.append(nm,sm);if(!u.activo)td.style.opacity=".45";
       const tr2=el("td",ROLES[u.rol]);const ac=el("td",null,"r");
       const yo=u.usuario===me.usuario;
       if(u.principal&&!yo){const sm2=el("small","Administrador principal");sm2.style.cssText="display:block;color:#9b9b9b;font-weight:600;margin-top:2px";td.appendChild(sm2);tr.append(td,tr2,ac);b.appendChild(tr);return}
@@ -2608,6 +2619,40 @@ async function team(){
       tr.append(td,tr2,ac);b.appendChild(tr);
     });
   }catch(e){$("ne").textContent="Sin conexión."}
+}
+
+/* ---- Ficha de una persona del equipo (solo admin) ---- */
+async function fichaUsuario(u){
+  const old=document.getElementById("fuOv");if(old)old.remove();
+  const ov=el("div",null,"fuov");ov.id="fuOv";const bx=el("div",null,"fubx");ov.appendChild(bx);
+  const cerrar=()=>{ov.remove();document.body.style.overflow=""};
+  ov.addEventListener("click",e=>{if(e.target===ov)cerrar()});
+  document.body.appendChild(ov);document.body.style.overflow="hidden";
+  bx.appendChild(el("p","Cargando…","fumu"));
+  let r;try{r=await api("usuario_info","&code="+encodeURIComponent(u.usuario))}catch(e){r={ok:false,msg:"Sin conexión."}}
+  bx.textContent="";
+  const top=el("div",null,"futop");const cb=el("button","Cerrar","g s");cb.type="button";cb.onclick=cerrar;
+  if(!r.ok){bx.append(el("p",r.msg||"No se pudo abrir","err"),cb);return}
+  const h=el("div");h.append(el("h3",r.nombre),el("p",r.usuario+" · "+ROLES[r.rol]+(r.activo?"":" · desactivado"),"fumu"));top.append(h,cb);bx.appendChild(top);
+  const kv=(a,b)=>{const d=el("div",null,"fukv");d.append(el("span",a),el("b",b||"—"));return d};
+  const g=el("div",null,"fugr");g.append(kv("Último inicio de sesión",r.ultimo_login),kv("Última acción",r.ultima_accion),kv("Cuenta creada",r.creado));bx.appendChild(g);
+  const sec=(t)=>{const e=el("h4",t);bx.appendChild(e);return e};
+  const tabla=(cols,rows)=>{const t=el("table");t.className="futb";const tr=el("tr");cols.forEach(c=>tr.appendChild(el("th",c)));t.appendChild(tr);rows.forEach(f=>{const q=el("tr");f.forEach(c=>q.appendChild(el("td",String(c==null?"—":c))));t.appendChild(q)});bx.appendChild(t)};
+  if(r.rol==="rp"){
+    sec("Su link de registro");
+    const lk=new URL("index.html?rp="+encodeURIComponent(r.usuario),location.href).href;
+    const row=el("div",null,"fulk");row.appendChild(el("span",lk));
+    const bc=el("button","Copiar","g s");bc.type="button";bc.onclick=async()=>{try{await navigator.clipboard.writeText(lk);bc.textContent="Copiado"}catch(e){window.prompt("Copia el link",lk)}};row.appendChild(bc);bx.appendChild(row);
+    sec("Clientes: "+r.reg+" registrados · "+r.ent+" entraron");
+    if(r.noches.length)tabla(["Noche","Registró","Entraron"],r.noches.map(n=>[n.noche.split("-").reverse().join("/"),n.reg,n.ent]));else bx.appendChild(el("p","Todavía no tiene clientes.","fumu"));
+  }
+  if(r.rol==="hostess"){
+    sec("Entradas que escaneó: "+r.escaneos);
+    if(r.escaneos_noches.length)tabla(["Noche","Escaneos"],r.escaneos_noches.map(n=>[n.noche.split("-").reverse().join("/"),n.n]));else bx.appendChild(el("p","Todavía no escanea entradas.","fumu"));
+  }
+  if(r.reservas.length){sec("Reservas recientes");tabla(["Noche","Mesa","Titular","Pers.","Estado"],r.reservas.map(x=>[x.noche.split("-").reverse().slice(0,2).join("/"),x.mesa,x.titular,x.personas,({reservada:"Reservada",llego:"Llegó",no_llego:"No llegó",cancelada:"Cancelada",solicitud:"Reservada"})[x.estado]||x.estado]))}
+  sec("Actividad reciente");
+  if(r.actividad.length)tabla(["Cuándo","Qué hizo"],r.actividad.map(a=>[a.hora,a.accion+(a.detalle?" · "+a.detalle:"")]));else bx.appendChild(el("p","Sin movimientos registrados.","fumu"));
 }
 $("tBack").onclick=()=>{history.replaceState(null,"","panel.html");home()};$("lBack").onclick=()=>{history.replaceState(null,"","panel.html");home()};
 $("nGen").onclick=()=>{const a=new Uint32Array(1);crypto.getRandomValues(a);$("np").value=String(a[0]%1000000).padStart(6,"0")};
