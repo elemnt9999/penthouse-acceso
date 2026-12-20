@@ -2588,12 +2588,23 @@ async function team(){
       const tr=el("tr"),td=el("td"),sm=el("small",u.usuario);sm.style.cssText="display:block;color:#9b9b9b;font-weight:600";
       td.append(el("div",u.nombre),sm);if(!u.activo)td.style.opacity=".45";
       const tr2=el("td",ROLES[u.rol]);const ac=el("td",null,"r");
-      if(u.rol!=="admin"){
-        const bp=el("button","PIN","g s"),be=el("button",u.activo?"Quitar":"Activar","g s");bp.style.marginRight="6px";
-        bp.onclick=async()=>{const p=prompt("Nuevo PIN de 6 dígitos para "+u.nombre);if(!p)return;const x=await api("usuario_pin","",{usuario:u.usuario,pin:p});alert(x.ok?"PIN cambiado":x.msg)};
-        be.onclick=async()=>{const x=await api("usuario_estado","",{usuario:u.usuario,activo:!u.activo});if(x.ok)team();else alert(x.msg)};
-        ac.append(bp,be);
-      }
+      const yo=u.usuario===me.usuario;
+      if(u.principal&&!yo){const sm2=el("small","Administrador principal");sm2.style.cssText="display:block;color:#9b9b9b;font-weight:600;margin-top:2px";td.appendChild(sm2);tr.append(td,tr2,ac);b.appendChild(tr);return}
+      const mk=(t,fn)=>{const x=el("button",t,"g s");x.style.margin="0 0 6px 6px";x.onclick=fn;return x};
+      const call=async(a,d,ok)=>{const x=await api(a,"",d);if(x.ok){if(ok)ok();team()}else alert(x.msg)};
+      ac.append(
+        mk("Editar",()=>{
+          const n=prompt("Nombre de "+u.usuario,u.nombre);if(n===null||!n.trim())return;
+          const r=prompt("Rol (admin, gerente, rp u hostess)",u.rol);if(r===null)return;
+          const rr=r.trim().toLowerCase();if(!["admin","gerente","rp","hostess"].includes(rr)){alert("Rol no válido");return}
+          call("usuario_editar",{usuario:u.usuario,nombre:n.trim(),rol:rr});
+        }),
+        mk("PIN",()=>{const p=prompt("Nuevo PIN de 6 dígitos para "+u.nombre);if(!p)return;call("usuario_pin",{usuario:u.usuario,pin:p.trim()},()=>alert("PIN cambiado"))})
+      );
+      if(!yo)ac.append(
+        mk(u.activo?"Desactivar":"Activar",()=>call("usuario_estado",{usuario:u.usuario,activo:!u.activo})),
+        mk("Eliminar",()=>{if(confirm("¿Eliminar a "+u.nombre+" ("+u.usuario+")? No se puede deshacer. Si solo quieres que no entre, usa Desactivar."))call("usuario_eliminar",{usuario:u.usuario})})
+      );
       tr.append(td,tr2,ac);b.appendChild(tr);
     });
   }catch(e){$("ne").textContent="Sin conexión."}

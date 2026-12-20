@@ -84,7 +84,7 @@ begin
     when 'hostess' then array['ping','validate','lista','mi_pin','reservas','reserva_estado']
     when 'rp'      then array['ping','mis','mi_pin','contenido','reserva_crear','mis_reservas','mesas_ocupadas']
     when 'gerente' then array['ping','validate','lista','report','corregir','participantes','ganador','mi_pin','clientes','cliente','cliente_nota','rps','rp_ficha','rp_nota','noche_rp','contenido','contenido_add','contenido_estado','reservas','reserva_crear','reserva_estado','reserva_editar','contenido_editar','reservas_rp','mesas_ocupadas']
-    else array['ping','validate','lista','report','corregir','participantes','ganador','mi_pin','clientes','cliente','cliente_nota','rps','rp_ficha','rp_nota','noche_rp','contenido','contenido_add','contenido_estado','reservas','reserva_crear','reserva_estado','usuarios','usuario_crear','usuario_estado','usuario_pin','bitacora','registro_editar','registro_quitar','registro_eliminar','cliente_editar','cliente_eliminar','reserva_eliminar','contenido_eliminar','reserva_editar','contenido_editar','reservas_rp','mesas_ocupadas'] end;
+    else array['ping','validate','lista','report','corregir','participantes','ganador','mi_pin','clientes','cliente','cliente_nota','rps','rp_ficha','rp_nota','noche_rp','contenido','contenido_add','contenido_estado','reservas','reserva_crear','reserva_estado','usuarios','usuario_crear','usuario_estado','usuario_pin','usuario_editar','usuario_eliminar','bitacora','registro_editar','registro_quitar','registro_eliminar','cliente_editar','cliente_eliminar','reserva_eliminar','contenido_eliminar','reserva_editar','contenido_editar','reservas_rp','mesas_ocupadas'] end;
   if not (p_action = any(ok_acc)) then return jsonb_build_object('ok',false,'msg','Sin permiso'); end if;
   perform set_config('ph.quien', u.usuario||' ('||u.rol||')', true);
   perform set_config('ph.motivo', left(coalesce(d->>'motivo',''),200), true);
@@ -449,7 +449,7 @@ begin
     return jsonb_build_object('ok',true);
 
   elsif p_action = 'usuarios' then
-    return jsonb_build_object('ok',true,'lista',coalesce((select jsonb_agg(jsonb_build_object('usuario',usuario,'nombre',nombre,'rol',rol,'activo',activo) order by rol, nombre) from ph.usuarios),'[]'::jsonb));
+    return jsonb_build_object('ok',true,'lista',coalesce((select jsonb_agg(jsonb_build_object('usuario',usuario,'nombre',nombre,'rol',rol,'activo',activo,'principal',(id=(select min(x.id) from ph.usuarios x where x.rol='admin'))) order by rol, nombre) from ph.usuarios),'[]'::jsonb));
 
   elsif p_action = 'usuario_crear' then
     if d->>'rol' not in ('gerente','rp','hostess') then return jsonb_build_object('ok',false,'msg','Rol no permitido'); end if;
@@ -462,17 +462,48 @@ begin
     return jsonb_build_object('ok',true);
 
   elsif p_action = 'usuario_estado' then
-    update ph.usuarios set activo = coalesce((d->>'activo')::boolean,true) where usuario = lower(d->>'usuario') and rol <> 'admin';
-    if not found then return jsonb_build_object('ok',false,'msg','No se pudo (los admin solo los cambia el superusuario)'); end if;
+    if lower(d->>'usuario') = (select usuario from ph.usuarios where rol='admin' order by id limit 1) and u.usuario <> lower(d->>'usuario') then return jsonb_build_object('ok',false,'msg','Solo el administrador principal puede cambiar esa cuenta'); end if;
+    if lower(d->>'usuario') = u.usuario then return jsonb_build_object('ok',false,'msg','No puedes desactivar tu propia cuenta'); end if;
+    if not coalesce((d->>'activo')::boolean,true) and not exists(select 1 from ph.usuarios where rol='admin' and activo and usuario <> lower(d->>'usuario')) then return jsonb_build_object('ok',false,'msg','Debe quedar al menos un administrador activo'); end if;
+    update ph.usuarios set activo = coalesce((d->>'activo')::boolean,true) where usuario = lower(d->>'usuario');
+    if not found then return jsonb_build_object('ok',false,'msg','No se encontró a la persona'); end if;
     if not coalesce((d->>'activo')::boolean,true) then delete from ph.sesiones where usuario_id = (select id from ph.usuarios where usuario = lower(d->>'usuario')); end if;
     perform ph.log(u.usuario,'usuario_estado',(d->>'usuario')||' → '||(d->>'activo'));
     return jsonb_build_object('ok',true);
 
   elsif p_action = 'usuario_pin' then
+    if lower(d->>'usuario') = (select usuario from ph.usuarios where rol='admin' order by id limit 1) and u.usuario <> lower(d->>'usuario') then return jsonb_build_object('ok',false,'msg','Solo el administrador principal puede cambiar esa cuenta'); end if;
     if coalesce(d->>'pin','') !~ '^[0-9]{6}$' then return jsonb_build_object('ok',false,'msg','El PIN debe tener 6 dígitos'); end if;
-    update ph.usuarios set pin_hash = ph.h(salt||':'||usuario||':'||(d->>'pin')) where usuario = lower(d->>'usuario') and rol <> 'admin';
-    if not found then return jsonb_build_object('ok',false,'msg','No se pudo'); end if;
+    update ph.usuarios set pin_hash = ph.h(salt||':'||usuario||':'||(d->>'pin')) where usuario = lower(d->>'usuario');
+    if not found then return jsonb_build_object('ok',false,'msg','No se encontró a la persona'); end if;
+    if lower(d->>'usuario') <> u.usuario then delete from ph.sesiones where usuario_id = (select id from ph.usuarios where usuario = lower(d->>'usuario')); end if;
+    delete from ph.intentos where usuario = lower(d->>'usuario');
     perform ph.log(u.usuario,'usuario_pin',d->>'usuario');
+    return jsonb_build_object('ok',true);
+
+  elsif p_action = 'usuario_editar' then
+    if lower(d->>'usuario') = (select usuario from ph.usuarios where rol='admin' order by id limit 1) and u.usuario <> lower(d->>'usuario') then return jsonb_build_object('ok',false,'msg','Solo el administrador principal puede cambiar esa cuenta'); end if;
+    if coalesce(trim(d->>'nombre'),'') = '' then return jsonb_build_object('ok',false,'msg','Falta el nombre'); end if;
+    if d->>'rol' not in ('admin','gerente','rp','hostess') then return jsonb_build_object('ok',false,'msg','Rol no permitido'); end if;
+    if (select rol from ph.usuarios where usuario = lower(d->>'usuario')) = 'admin' and d->>'rol' <> 'admin'
+       and not exists(select 1 from ph.usuarios where rol='admin' and activo and usuario <> lower(d->>'usuario')) then
+      return jsonb_build_object('ok',false,'msg','Debe quedar al menos un administrador activo'); end if;
+    if lower(d->>'usuario') = u.usuario and d->>'rol' <> u.rol then return jsonb_build_object('ok',false,'msg','No puedes cambiar tu propio rol'); end if;
+    update ph.usuarios set nombre = left(trim(d->>'nombre'),60), rol = d->>'rol' where usuario = lower(d->>'usuario');
+    if not found then return jsonb_build_object('ok',false,'msg','No se encontró a la persona'); end if;
+    if lower(d->>'usuario') <> u.usuario then delete from ph.sesiones where usuario_id = (select id from ph.usuarios where usuario = lower(d->>'usuario')); end if;
+    perform ph.log(u.usuario,'usuario_editar',(d->>'usuario')||' · '||(d->>'rol'));
+    return jsonb_build_object('ok',true);
+
+  elsif p_action = 'usuario_eliminar' then
+    if lower(d->>'usuario') = (select usuario from ph.usuarios where rol='admin' order by id limit 1) and u.usuario <> lower(d->>'usuario') then return jsonb_build_object('ok',false,'msg','Solo el administrador principal puede cambiar esa cuenta'); end if;
+    if lower(d->>'usuario') = u.usuario then return jsonb_build_object('ok',false,'msg','No puedes eliminar tu propia cuenta'); end if;
+    if (select rol from ph.usuarios where usuario = lower(d->>'usuario')) = 'admin'
+       and not exists(select 1 from ph.usuarios where rol='admin' and activo and usuario <> lower(d->>'usuario')) then
+      return jsonb_build_object('ok',false,'msg','Debe quedar al menos un administrador activo'); end if;
+    delete from ph.usuarios where usuario = lower(d->>'usuario');
+    if not found then return jsonb_build_object('ok',false,'msg','No se encontró a la persona'); end if;
+    perform ph.log(u.usuario,'usuario_eliminar',d->>'usuario');
     return jsonb_build_object('ok',true);
 
   elsif p_action = 'bitacora' then
