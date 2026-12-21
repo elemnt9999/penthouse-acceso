@@ -185,12 +185,12 @@ footer .big{width:min(760px,86vw);margin:0 auto 36px}
 
 <section class="next" id="proxima">
   <div class="wrap g">
-    <div class="fly reveal"><img src="ph-f_perreo.jpg" alt="Flyer Os pido perreo, jueves 17 de diciembre" width="760" height="1351"></div>
+    <div class="fly reveal"><img src="ph-f_santapeda.jpg" alt="Flyer Santa Peda, jueves 24 de diciembre" width="760" height="1351"></div>
     <div class="reveal">
       <div class="eyebrow">Próxima noche</div>
-      <div class="date" style="margin-top:12px">Jue 17 <small>DICIEMBRE</small></div>
-      <h2 class="disp">Os pido<br>perreo</h2>
-      <p>Botellas infinitas y rifa de una Dyson para las primeras 300 mujeres que compren su preventa.</p>
+      <div class="date" style="margin-top:12px">Jue 24 <small>DICIEMBRE</small></div>
+      <h2 class="disp">Santa<br>Peda</h2>
+      <p>Promos de Navidad: dos combos de $5,000 y 3×$2,100 en Black&amp;White, Bacardí, Jose Cuervo o Absolut. Incluye 1 servicio por promoción, hasta las 12:30 AM. Apertura 11:00 PM.</p>
       <div class="cd" id="cd" aria-live="off"><div><b id="cd1">--</b><span>días</span></div><div><b id="cd2">--</b><span>horas</span></div><div><b id="cd3">--</b><span>min</span></div></div>
       <div style="display:flex;gap:12px;flex-wrap:wrap"><a class="btn" href="index.html?src=sitio">Pre-regístrate</a><a class="btn o" href="index.html?src=reserva">Pedir mesa</a></div>
       <div class="fine">Aplican restricciones. +18.</div>
@@ -212,7 +212,7 @@ footer .big{width:min(760px,86vw);margin:0 auto 36px}
 
 <section class="fls" id="flyers">
   <div class="wrap fh"><div><div class="eyebrow">Lo que ya pasó</div><h2 class="disp">Noches con tema</h2></div><div class="arrows"><button id="pv" aria-label="Anterior">←</button><button id="nx" aria-label="Siguiente">→</button></div></div>
-  <div class="rail" id="rail"><figure class="fl reveal"><img src="ph-f_perreo.jpg" alt="Flyer Os pido perreo" loading="lazy" width="760" height="1351"></figure><figure class="fl reveal"><img src="ph-f_posada.jpg" alt="Flyer Posada navideña" loading="lazy" width="760" height="1351"></figure><figure class="fl reveal"><img src="ph-f_duende.jpg" alt="Flyer El Duende" loading="lazy" width="760" height="1351"></figure><figure class="fl reveal"><img src="ph-f_homealone.jpg" alt="Flyer Home Alone Party" loading="lazy" width="760" height="1351"></figure><figure class="fl reveal"><img src="ph-f_lluvia.jpg" alt="Flyer Lluvia de botellas" loading="lazy" width="760" height="1351"></figure><figure class="fl reveal"><img src="ph-f_pink.jpg" alt="Flyer Pink Rodeo" loading="lazy" width="760" height="1351"></figure><figure class="fl reveal"><img src="ph-f_guadalupe.jpg" alt="Flyer Guadalupe–Reyes" loading="lazy" width="760" height="1351"></figure><figure class="fl reveal"><img src="ph-f_perlas.jpg" alt="Flyer 200 Perlas Negras" loading="lazy" width="760" height="1351"></figure><figure class="fl reveal"><img src="ph-f_aniv.jpg" alt="Flyer 13 Aniversario" loading="lazy" width="760" height="1351"></figure></div>
+  <div class="rail" id="rail"><figure class="fl reveal"><img src="ph-f_phosada.jpg" alt="Flyer La PHosada, sábado 19 de diciembre: rifa de una motocicleta" loading="lazy" width="760" height="1351"></figure><figure class="fl reveal"><img src="ph-f_grinch.jpg" alt="Flyer Grinch Party, viernes 18 de diciembre" loading="lazy" width="760" height="1351"></figure><figure class="fl reveal"><img src="ph-f_perreo.jpg" alt="Flyer Os pido perreo" loading="lazy" width="760" height="1351"></figure><figure class="fl reveal"><img src="ph-f_posada.jpg" alt="Flyer Posada navideña" loading="lazy" width="760" height="1351"></figure><figure class="fl reveal"><img src="ph-f_duende.jpg" alt="Flyer El Duende" loading="lazy" width="760" height="1351"></figure><figure class="fl reveal"><img src="ph-f_homealone.jpg" alt="Flyer Home Alone Party" loading="lazy" width="760" height="1351"></figure><figure class="fl reveal"><img src="ph-f_lluvia.jpg" alt="Flyer Lluvia de botellas" loading="lazy" width="760" height="1351"></figure><figure class="fl reveal"><img src="ph-f_pink.jpg" alt="Flyer Pink Rodeo" loading="lazy" width="760" height="1351"></figure><figure class="fl reveal"><img src="ph-f_guadalupe.jpg" alt="Flyer Guadalupe–Reyes" loading="lazy" width="760" height="1351"></figure><figure class="fl reveal"><img src="ph-f_perlas.jpg" alt="Flyer 200 Perlas Negras" loading="lazy" width="760" height="1351"></figure><figure class="fl reveal"><img src="ph-f_aniv.jpg" alt="Flyer 13 Aniversario" loading="lazy" width="760" height="1351"></figure></div>
 </section>
 
 <section class="acc" id="acceso">
@@ -269,8 +269,8 @@ function cm(){$("menu").classList.remove("on")}$("mx").onclick=function(e){e.pre
 document.querySelectorAll("#menu a").forEach(function(a){a.addEventListener("click",cm)});
 var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add("in");io.unobserve(e.target)}})},{threshold:.12});
 document.querySelectorAll(".reveal").forEach(function(el){io.observe(el)});
-/* cuenta regresiva al jueves 17 de diciembre */
-function cd(){var t=new Date(new Date().getFullYear()+"-12-17T22:00:00-06:00")-new Date();if(t<0)t=0;
+/* cuenta regresiva al jueves 24 de diciembre (apertura 11:00 PM) */
+function cd(){var t=new Date(new Date().getFullYear()+"-12-24T23:00:00-06:00")-new Date();if(t<0)t=0;
   $("cd1").textContent=Math.floor(t/864e5);$("cd2").textContent=Math.floor(t%864e5/36e5);$("cd3").textContent=Math.floor(t%36e5/6e4)}
 cd();setInterval(cd,30000);
 /* carrusel */
